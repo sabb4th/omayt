@@ -45,6 +45,7 @@ if os.path.exists(YTDLP_BIN) and YTDLP_BIN not in sys.path:
 APP_NAME = "omayt"
 APP_VERSION = "1.6.0"
 SEARCH_PAGE_SIZE = 30
+FZF_PREVIEW_WINDOW = "right,48%,border-rounded,wrap,<54(down,48%,border-rounded,wrap)"
 
 def _resolve_writable_dir(preferred: Path, fallback_name: str) -> Path:
     try:
@@ -881,17 +882,6 @@ def _get_terminal_cell_pixel_size() -> tuple[float, float]:
     return (11.0, 22.0)
 
 
-def compute_optimal_thumb_px_width(preview_cols: int, preview_lines: int) -> int:
-    cell_w, cell_h = _get_terminal_cell_pixel_size()
-    avail_w = int(max(30, preview_cols - 2) * cell_w)
-    avail_h = int(max(12, preview_lines - 12) * cell_h)
-    max_w_from_h = int(avail_h * 16 / 9)
-
-    px_w = min(avail_w, max_w_from_h)
-    px_w = (max(480, min(px_w, 1152)) // 32) * 32
-    return px_w
-
-
 def _image_dimensions(img_path: Path) -> tuple[int, int] | None:
     """Fast JPEG/PNG dimension reader with ffprobe fallback."""
     try:
@@ -956,30 +946,20 @@ def encode_image_to_sixel_stdout(
     preserve_aspect: bool = False,
     max_px_height: int | None = None,
 ) -> bool:
-    if preserve_aspect:
-        dims = _image_dimensions(img_path)
-        max_w = max(120, min(px_width, 1280))
-        max_h = max(120, min(max_px_height or px_width, 1280))
-        if dims and dims[0] > 0 and dims[1] > 0:
-            src_w, src_h = dims
-            scale = min(max_w / src_w, max_h / src_h)
-            px_w = max(120, int(round(src_w * scale)))
-            px_h = max(6, (int(round(src_h * scale)) // 6) * 6)
-        else:
-            px_w = max_w
-            px_h = max(6, (int(px_w * 9 / 16) // 6) * 6)
-        sixel_cache = THUMBS_DIR / f"{img_path.stem}_{px_w}x{px_h}_fit.sixel"
-        vf_chain = f"scale={px_w}:{px_h}:flags=lanczos,unsharp=3:3:0.65:3:3:0.0"
-    else:
-        px_w = max(320, min(px_width, 1280))
-        px_h = int(px_w * 9 / 16)
-        px_h = (px_h // 6) * 6
-        sixel_cache = THUMBS_DIR / f"{img_path.stem}_{px_w}x{px_h}.sixel"
-        vf_chain = (
-            f"crop=iw:iw*9/16,"
-            f"scale={px_w}:{px_h}:flags=lanczos,"
-            f"unsharp=3:3:0.65:3:3:0.0"
-        )
+    src_w, src_h = (_image_dimensions(img_path) if preserve_aspect else None) or (16, 9)
+    px_w = max(1, px_width)
+    if max_px_height is not None:
+        px_w = min(px_w, max(1, max_px_height * src_w // src_h))
+    # Reuse cached encodings across small changes in window size.
+    if px_w >= 32:
+        px_w = px_w // 32 * 32
+    px_h = max(1, px_w * src_h // src_w)
+    if px_h >= 6:
+        px_h = px_h // 6 * 6
+    suffix = "_fit" if preserve_aspect else ""
+    sixel_cache = THUMBS_DIR / f"{img_path.stem}_{px_w}x{px_h}{suffix}.sixel"
+    crop = "" if preserve_aspect else "crop=iw:iw*9/16,"
+    vf_chain = f"{crop}scale={px_w}:{px_h}:flags=lanczos,unsharp=3:3:0.65:3:3:0.0"
 
     THUMBS_DIR.mkdir(parents=True, exist_ok=True)
     if sixel_cache.is_file() and sixel_cache.stat().st_size > 500:
@@ -1058,11 +1038,10 @@ def render_thumbnail_to_stdout(
     if not img_path.is_file():
         return
 
-    cols = max(30, min(preview_cols - 2, 110))
-    img_rows = max(10, min(preview_lines - 12, 28))
-    px_width = compute_optimal_thumb_px_width(preview_cols, preview_lines)
-    _cw, cell_h = _get_terminal_cell_pixel_size()
-    max_px_h = int(max(120, img_rows * cell_h))
+    cols = max(1, preview_cols - 2)
+    detail_rows = min(12, (preview_lines + 1) // 2)
+    img_rows = max(1, preview_lines - detail_rows)
+    cell_w, cell_h = _get_terminal_cell_pixel_size()
 
     is_kitty_or_ghostty = bool(
         os.environ.get("KITTY_WINDOW_ID") or os.environ.get("GHOSTTY_RESOURCES_DIR")
@@ -1077,6 +1056,7 @@ def render_thumbnail_to_stdout(
                 "--clear",
                 "--transfer-mode=memory",
                 "--unicode-placeholder",
+                "--scale-up",
                 "--stdin=no",
                 f"--place={dim}",
                 str(img_path),
@@ -1097,9 +1077,9 @@ def render_thumbnail_to_stdout(
 
     if encode_image_to_sixel_stdout(
         img_path,
-        px_width,
+        int(cols * cell_w),
         preserve_aspect=preserve_aspect,
-        max_px_height=max_px_h,
+        max_px_height=int(img_rows * cell_h),
     ):
         sys.stdout.write("\n")
         sys.stdout.flush()
@@ -1107,7 +1087,7 @@ def render_thumbnail_to_stdout(
 
     if shutil.which("chafa"):
         subprocess.run(
-            ["chafa", "-s", f"{cols}x{img_rows}", str(img_path)],
+            ["chafa", "--scale", "max", "-s", f"{cols}x{img_rows}", str(img_path)],
             stdout=sys.stdout,
             stderr=subprocess.DEVNULL,
         )
@@ -2038,20 +2018,16 @@ def format_tui_rows(
     for idx, v in enumerate(videos, 1):
         vid = v.get("id", "")
         title = localize_video_title(v.get("title"), vid)
-        if len(title) > 52:
-            title = title[:49] + "..."
         channel = v.get("channel", "YouTube")
-        if len(channel) > 18:
-            channel = channel[:16] + ".."
         dur = localize_duration(v.get("duration", "??:??"), v.get("duration_raw"))
         views = localize_views(v.get("views", "—"), v.get("views_raw"))
 
         row = (
             f"{vid}\t"
             f"{c_mut}{idx:02d}.{rst} "
-            f"{c_fg}{title:<52}{rst} "
-            f"{c_yel}[{dur:>7}]{rst} "
-            f"{c_grn}󰠃 {channel:<18}{rst} "
+            f"{c_yel}[{dur:>5}]{rst} "
+            f"{c_fg}{title}{rst}  "
+            f"{c_grn}󰠃 {channel}{rst} "
             f"{c_mag}󰈈 {views:>6}{rst}"
         )
         lines.append(row)
@@ -2094,7 +2070,7 @@ def render_preview_pane(item_id: str, current_query: str = "") -> None:
     c_mut = THEME.ansi_fg("muted")
     rst = THEME.reset
 
-    sep = f"{c_mut}{'─' * max(20, min(cols - 2, 76))}{rst}"
+    sep = f"{c_mut}{'─' * max(1, cols - 2)}{rst}"
 
     if item_id == "__MORE__":
         state = load_json_file(STATE_FILE, {})
@@ -2239,7 +2215,7 @@ def render_preview_pane(item_id: str, current_query: str = "") -> None:
         print(f"\n {c_mut}[{tr('Thumbnail unavailable for', 'Vignette indisponible pour', 'Miniatura indisponível para')} {item_id}]{rst}\n")
 
     print(f" {sep}")
-    wrap_w = max(28, cols - 4)
+    wrap_w = max(1, cols - 2)
     disp_title = localize_video_title(video.get("title"), item_id)
     wrapped_title = textwrap.wrap(disp_title, width=wrap_w)
     for line in wrapped_title[:2]:
@@ -4195,16 +4171,16 @@ def format_library_rows(entries: list[dict[str, Any]]) -> tuple[str, dict[str, d
         icon = "󰎆" if is_aud else "󰕧"
         ic_col = THEME.ansi_fg("magenta" if is_aud else "cyan", bold=True)
         cov_icon = f"{c_grn}󰋩{rst}" if e["has_cover"] else f"{c_mut}·{rst}"
-        title = truncate_plain(str(e["title"]).replace("\t", " ").replace("\n", " "), 44)
+        title = str(e["title"]).replace("\t", " ").replace("\n", " ")
         dur = format_duration(int(e["duration"])) if e["duration"] > 0 else "--:--"
-        artist = truncate_plain(str(e["artist"] or "—").replace("\t", " "), 18)
+        artist = str(e["artist"] or "—").replace("\t", " ").replace("\n", " ")
         sz = _format_bytes(int(e["size"]))
         lines.append(
             f"{key}\t"
             f"{c_mut}{idx:02d}.{rst} {ic_col}{icon}{rst} {cov_icon} "
-            f"{c_fg}{title:<44}{rst} "
-            f"{c_yel}[{dur:>7}]{rst} "
-            f"{c_txt}󰠃 {artist:<18}{rst} "
+            f"{c_yel}[{dur:>5}]{rst} "
+            f"{c_fg}{title}{rst}  "
+            f"{c_txt}󰠃 {artist}{rst} "
             f"{c_mut}{sz:>8}{rst}"
         )
 
@@ -4227,7 +4203,7 @@ def render_library_preview_pane(item_key: str) -> None:
     c_cyn = THEME.ansi_fg("cyan", bold=True)
     c_mut = THEME.ansi_fg("muted")
     rst = THEME.reset
-    sep = f"{c_mut}{'─' * max(20, min(cols - 2, 76))}{rst}"
+    sep = f"{c_mut}{'─' * max(1, cols - 2)}{rst}"
 
     if not item_key or item_key == "__EMPTY__":
         print(f"\n {c_acc}󰇚 {tr('Downloads Library', 'Bibliothèque de téléchargements', 'Biblioteca de downloads')}{rst}")
@@ -4254,7 +4230,7 @@ def render_library_preview_pane(item_key: str) -> None:
         print(f"\n {c_mut}[{tr('No cover image embedded — press Alt+R to fetch cover & tags', 'Aucune jaquette intégrée — Alt+R pour récupérer la jaquette', 'Sem capa embutida — pressione Alt+R para buscar capa e tags')}]{rst}\n")
 
     print(f" {sep}")
-    wrap_w = max(28, cols - 4)
+    wrap_w = max(1, cols - 2)
     for line in textwrap.wrap(str(entry.get("title") or path.stem), width=wrap_w)[:2]:
         print(f" {c_fg}{line}{rst}")
     print(f" {sep}")
@@ -4557,7 +4533,8 @@ def run_library_tui(from_menu: bool = False, initial_filter: str = "all") -> int
             f"--prompt=  {tr('Filter library', 'Filtrer la bibliothèque', 'Filtrar biblioteca')} > ",
             f"--header={header_bar}",
             "--header-first",
-            "--preview-window=right:52%:border-rounded:wrap",
+            f"--preview-window={FZF_PREVIEW_WINDOW}",
+            "--bind=resize:refresh-preview",
             f"--preview=python3 {shlex.quote(script)} --internal-library-preview {{1}}",
             f"--bind=load:{load_pos}",
             "--bind=enter:print(play)+accept",
@@ -6447,7 +6424,8 @@ def run_tui(
             f"--prompt=  {tr('Search YouTube', 'Rechercher sur YouTube', 'Buscar no YouTube')} > ",
             f"--header={header_bar}",
             "--header-first",
-            "--preview-window=right:55%:border-rounded:wrap",
+            f"--preview-window={FZF_PREVIEW_WINDOW}",
+            "--bind=resize:refresh-preview",
             f"--preview=python3 {shlex.quote(script)} --internal-preview {{1}} {{q}}",
             f"--bind=load:{load_pos}",
             "--bind=change:first",
@@ -6912,7 +6890,7 @@ def main(argv: list[str]) -> int:
             img_p = Path(argv[1])
             w_px = int(argv[2]) if len(argv) >= 3 and argv[2].isdigit() else 640
             if img_p.is_file():
-                encode_image_to_sixel_stdout(img_p, w_px)
+                encode_image_to_sixel_stdout(img_p, max(320, min(w_px, 1280)))
                 sys.stdout.write("\n")
         return 0
 
