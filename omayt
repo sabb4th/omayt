@@ -2178,13 +2178,6 @@ def render_preview_pane(item_id: str, current_query: str = "") -> None:
         print(f"   {c_yel}Ctrl+F{rst}   {tr('Toggle local list filter', 'Activer/désactiver le filtre local', 'Ativar/desativar o filtro local')}")
         print(f"   {c_yel}Esc{rst}      {tr('Back to Menu / Quit', 'Retour au menu / Quitter', 'Voltar ao menu / Sair')}")
 
-        print(f"\n {sep}")
-        print(f" {c_grn}🛡️  {tr('Video, Cava Audio & HD Thumbnail Optimizations Active:', 'Optimisations vidéo, audio Cava et vignettes HD actives :', 'Otimizações de vídeo, áudio Cava e miniaturas HD ativas:')}{rst}")
-        print(f"   {c_txt}• {tr('GPU Decode:', 'Décodage GPU :', 'Decodificação GPU:')} {c_grn}VA-API (Intel Iris Xe / Mesa){rst} — {tr('no Vulkan Video error', 'aucune erreur Vulkan Video', 'nenhum erro de Vulkan Video')}")
-        print(f"   {c_txt}• {tr('TUI Audio :', 'Audio TUI  :', 'Áudio TUI  :')} {c_mag}{tr('Cava-style FFT Spectrum Visualizer at 60 FPS', 'visualiseur de spectre FFT façon Cava à 60 FPS', 'visualizador de espectro FFT estilo Cava a 60 FPS')}{rst}")
-        print(f"   {c_txt}• {tr('Thumbnails:', 'Vignettes :', 'Miniaturas:')} {c_cyn}1280x720 MaxRes + Lanczos + Unsharp + {tr('256-Color Histogram', 'histogramme 256 couleurs', 'histograma de 256 cores')}{rst}")
-        print(f"   {c_txt}• {tr('Theme     :', 'Thème     :', 'Tema      :')} {c_mag}{THEME.name}{rst}")
-
         if search_hist:
             print(f"\n {sep}")
             print(f" {c_acc}󰋚  {tr('Recent Searches:', 'Recherches récentes :', 'Buscas recentes:')}{rst}")
