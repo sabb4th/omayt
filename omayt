@@ -2895,8 +2895,18 @@ def get_video_info(video_id: str) -> dict[str, Any]:
     }
 
 
+def _youtube_login_available() -> bool:
+    if os.environ.get("OMAYT_NO_LOGIN"):
+        return False
+    profile = Path.home() / ".config" / "google-chrome" / "Default"
+    if not ((profile / "Cookies").exists() or (profile / "Network" / "Cookies").exists()):
+        return False
+    import importlib.util
+    return importlib.util.find_spec("secretstorage") is not None
+
+
 def _youtube_login_options(url: str) -> list[str]:
-    if not YOUTUBE_LOGIN:
+    if not (YOUTUBE_LOGIN or _youtube_login_available()):
         return []
     try:
         target = urllib.parse.urlsplit(url)
