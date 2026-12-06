@@ -2013,18 +2013,26 @@ def format_tui_rows(
         f"{rst}{c_mut}{search_hint}{rst}"
     )
 
-    for idx, v in enumerate(videos, 1):
-        vid = v.get("id", "")
-        title = localize_video_title(v.get("title"), vid)
-        dur = localize_duration(v.get("duration", "??:??"), v.get("duration_raw"))
+    items = []
+    title_width = 0
+    duration_width = 7
+    for video in videos:
+        vid = video.get("id", "")
+        title = " ".join(localize_video_title(video.get("title"), vid).split())
+        width = visible_len(title)
+        duration = localize_duration(video.get("duration", "??:??"), video.get("duration_raw"))
+        items.append((vid, title, width, duration))
+        title_width = max(title_width, width)
+        duration_width = max(duration_width, len(duration))
 
-        row = (
-            f"{vid}\t"
-            f"{c_mut}{idx:02d}.{rst} "
-            f"{c_yel}[{dur:>5}]{rst} "
-            f"{c_fg}{title}{rst}"
+    index_width = max(2, len(str(len(items))))
+    for idx, (vid, title, width, duration) in enumerate(items, 1):
+        padding = " " * (title_width - width)
+        lines.append(
+            f"{vid}\t{c_mut}{idx:0{index_width}d}.{rst} "
+            f"{c_fg}{title}{rst}{padding}\t"
+            f" {c_yel}[{duration:>{duration_width}}]{rst}"
         )
-        lines.append(row)
 
     if videos and can_load_more:
         more_txt = tr(
@@ -6414,6 +6422,9 @@ def run_tui(
             f"--preview-label= 󰥶 {tr('HD Thumbnail & Details', 'Vignette HD & détails', 'Miniatura HD & detalhes')} ",
             "--delimiter=\t",
             "--with-nth=2..",
+            "--tabstop=1",
+            "--freeze-right=1",
+            "--ellipsis=",
             f"--prompt=  {tr('Search YouTube', 'Rechercher sur YouTube', 'Buscar no YouTube')} > ",
             f"--header={header_bar}",
             "--header-first",
