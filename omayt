@@ -6274,27 +6274,28 @@ def run_tui(
             ch_sp, ch_sq = ch_p
             if ch_sq:
                 msg = tr(
-                    f"Searching channel “{ch_sp}” for “{ch_sq}”{flt_tag} ({SEARCH_PAGE_SIZE} results)...",
-                    f"Recherche dans la chaîne « {ch_sp} » pour « {ch_sq} »{flt_tag} ({SEARCH_PAGE_SIZE} résultats)...",
-                    f"Buscando no canal “{ch_sp}” por “{ch_sq}”{flt_tag} ({SEARCH_PAGE_SIZE} resultados)...",
+                    f"Searching for “{ch_sq}” in channel “{ch_sp}”",
+                    f"Recherche de « {ch_sq} » sur la chaîne « {ch_sp} »",
+                    f"Pesquisando “{ch_sq}” no canal “{ch_sp}”",
                 )
             else:
                 msg = tr(
-                    f"Loading videos from channel “{ch_sp}”{flt_tag} ({SEARCH_PAGE_SIZE} results)...",
-                    f"Chargement des vidéos de la chaîne « {ch_sp} »{flt_tag} ({SEARCH_PAGE_SIZE} résultats)...",
-                    f"Carregando vídeos do canal “{ch_sp}”{flt_tag} ({SEARCH_PAGE_SIZE} resultados)...",
+                    f"Loading videos from channel “{ch_sp}”",
+                    f"Chargement des vidéos de la chaîne « {ch_sp} »",
+                    f"Carregando vídeos do canal “{ch_sp}”",
                 )
         else:
             msg = tr(
-                f"Searching YouTube for “{q_str}”{flt_tag} ({SEARCH_PAGE_SIZE} results) and loading HD thumbnails...",
-                f"Recherche sur YouTube de “{q_str}”{flt_tag} ({SEARCH_PAGE_SIZE} résultats) et chargement des vignettes HD...",
-                f"Buscando “{q_str}”{flt_tag} no YouTube ({SEARCH_PAGE_SIZE} resultados) e carregando as miniaturas HD...",
+                f"Searching YouTube for “{q_str}”",
+                f"Recherche de « {q_str} » sur YouTube",
+                f"Pesquisando “{q_str}” no YouTube",
             )
+        status = f"  {c_acc}omayt{rst} · {msg}{flt_tag}…"
         if clear_screen:
             os.system("clear")
-            print(f"\n  {c_acc}󰗃 omayt:{rst} {msg}")
+            print(f"\n{status}", flush=True)
         else:
-            sys.stderr.write(f"  {c_acc}󰗃 omayt:{rst} {msg}\r")
+            sys.stderr.write(f"{status}\r")
             sys.stderr.flush()
         vids = search_youtube(q_str, max_results=SEARCH_PAGE_SIZE, search_filter=flt_code)
         st = load_json_file(STATE_FILE, {})
