@@ -1993,8 +1993,6 @@ def format_tui_rows(
     c_acc = THEME.ansi_fg("accent", bold=True)
     c_fg = THEME.ansi_fg("foreground")
     c_yel = THEME.ansi_fg("yellow", bold=True)
-    c_grn = THEME.ansi_fg("green")
-    c_mag = THEME.ansi_fg("magenta")
     c_mut = THEME.ansi_fg("muted")
     c_cyn = THEME.ansi_fg("cyan", bold=True)
     rst = THEME.reset
@@ -2018,17 +2016,13 @@ def format_tui_rows(
     for idx, v in enumerate(videos, 1):
         vid = v.get("id", "")
         title = localize_video_title(v.get("title"), vid)
-        channel = v.get("channel", "YouTube")
         dur = localize_duration(v.get("duration", "??:??"), v.get("duration_raw"))
-        views = localize_views(v.get("views", "—"), v.get("views_raw"))
 
         row = (
             f"{vid}\t"
             f"{c_mut}{idx:02d}.{rst} "
             f"{c_yel}[{dur:>5}]{rst} "
-            f"{c_fg}{title}{rst}  "
-            f"{c_grn}󰠃 {channel}{rst} "
-            f"{c_mag}󰈈 {views:>6}{rst}"
+            f"{c_fg}{title}{rst}"
         )
         lines.append(row)
 
@@ -2237,7 +2231,6 @@ def render_preview_pane(item_id: str, current_query: str = "") -> None:
     )
     print(f" {c_acc}󰃭 {tr('Posted :', 'Publié :', 'Postado:')}{rst} {c_cyn}{disp_posted}{rst}")
     print(f" {c_acc}󰌷 {tr('Link   :', 'Lien   :', 'Link   :')}{rst} {c_mut}{video.get('url', '')}{rst}")
-    print(f" {c_acc}🛡️ {tr('Player :', 'Lecteur :', 'Player :')}{rst} {c_grn}{tr('VA-API Hardware Decode • Anti-403 Active', 'Décodage VA-API • Anti-403 actif', 'Decodificação VA-API • Anti-403 ativo')}{rst}")
     print(f" {sep}")
     print(
         f" {c_yel}{tr('[Enter]', '[Entrée]', '[Enter]')}{rst} MPV  "
