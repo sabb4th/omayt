@@ -1,6 +1,6 @@
 # Maintainer: sabb4th <eliassabat2@gmail.com>
 pkgname=omayt
-pkgver=1.6.5
+pkgver=1.6.6
 pkgrel=1
 pkgdesc="Omarchy YouTube TUI with Sixel/Kitty HD thumbnails, Cava FFT, and VA-API"
 arch=('any')
@@ -14,7 +14,7 @@ optdepends=(
   'libnotify: desktop notifications when copying links'
 )
 source=("https://github.com/sabb4th/omayt/releases/download/v$pkgver/$pkgname-v$pkgver-linux.tar.gz")
-sha256sums=('87675eea3182d12dc77d1593627ec2ba0ceae51294896ad131bcc81bcd5be4f4')
+sha256sums=('b31c05c170328c65984cb2709ce2e76f19545b183942f4ba2ab8163203845015')
 
 package() {
   cd "$srcdir/$pkgname-v$pkgver"

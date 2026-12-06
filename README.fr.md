@@ -6,7 +6,7 @@
 
 [English](./README.md) • [Português (Brasil)](./README.pt-BR.md) • **Français**
 
-[![Version](https://img.shields.io/badge/version-v1.6.5-89b4fa?style=for-the-badge)](https://github.com/sabb4th/omayt/releases)
+[![Version](https://img.shields.io/badge/version-v1.6.6-89b4fa?style=for-the-badge)](https://github.com/sabb4th/omayt/releases)
 [![Platform](https://img.shields.io/badge/platform-Omarchy%20%7C%20Arch%20Linux-a6e3a1?style=for-the-badge)](https://omarchy.org)
 [![Python](https://img.shields.io/badge/python-Zero%20pip%20deps-94e2d5?style=for-the-badge)](./omayt)
 [![License](https://img.shields.io/badge/license-MIT-f9e2af?style=for-the-badge)](./LICENSE)
@@ -31,7 +31,7 @@ omayt "raimundo/"          # vidéos d'une chaîne
 omayt -b                   # ouvrir la Bibliothèque de téléchargements
 ```
 
-## 🆕 Nouveautés de la v1.6.5
+## 🆕 Nouveautés de la v1.6.6
 
 - La liste des vidéos et l’aperçu HD suivent la taille du terminal. Dans une fenêtre étroite, l’aperçu passe sous la liste. Les durées restent alignées après les titres.
 - Les messages de recherche et d’aperçu sont plus courts. Une erreur de lecture ne déclenche plus de compte à rebours publicitaire.
