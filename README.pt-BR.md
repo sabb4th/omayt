@@ -6,7 +6,7 @@
 
 [English](./README.md) • **Português (Brasil)** • [Français](./README.fr.md)
 
-[![Version](https://img.shields.io/badge/version-v1.6.0-89b4fa?style=for-the-badge)](https://github.com/sabb4th/omayt/releases)
+[![Version](https://img.shields.io/badge/version-v1.6.5-89b4fa?style=for-the-badge)](https://github.com/sabb4th/omayt/releases)
 [![Platform](https://img.shields.io/badge/platform-Omarchy%20%7C%20Arch%20Linux-a6e3a1?style=for-the-badge)](https://omarchy.org)
 [![Python](https://img.shields.io/badge/python-Zero%20pip%20deps-94e2d5?style=for-the-badge)](./omayt)
 [![License](https://img.shields.io/badge/license-MIT-f9e2af?style=for-the-badge)](./LICENSE)
@@ -31,11 +31,11 @@ omayt "raimundo/"          # todos os vídeos de um canal
 omayt -b                   # abre a Biblioteca de downloads
 ```
 
-## 🆕 Novidades da v1.6.0
+## 🆕 Novidades da v1.6.5
 
-- **Buscas e títulos no idioma base:** A busca e os títulos retornados pelo YouTube agora priorizam o idioma ativo do `omayt` (`pt` / `en` / `fr`), mantendo no idioma original apenas vídeos sem tradução.
-- **Data de postagem abaixo da thumbnail:** O painel de preview agora mostra a data e idade do vídeo (ex.: `27/11/2026 (há 2 dias)`).
-- **Reprodução simplificada:** Removidos os modos de vídeo dentro do terminal (`Alt+I` / `Alt+B`), mantendo o foco em **Janela MPV (VA-API)** e **Modo Música com Cava**.
+- A lista de vídeos e a prévia HD acompanham o tamanho do terminal. Em janelas estreitas, a prévia aparece abaixo da lista. As durações ficam alinhadas após os títulos.
+- A busca e a prévia exibem mensagens mais curtas. Uma falha de reprodução não inicia mais a contagem regressiva de anúncio.
+- Se o YouTube solicitar login, use `omayt --youtube-login` para reproduzir no MPV com a sessão do perfil Default do Chrome e o chaveiro GNOME. Essa opção requer o pacote `python-secretstorage` no Arch.
 
 ---
 

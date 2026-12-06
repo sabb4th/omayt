@@ -43,7 +43,8 @@ if os.path.exists(YTDLP_BIN) and YTDLP_BIN not in sys.path:
     sys.path.insert(0, YTDLP_BIN)
 
 APP_NAME = "omayt"
-APP_VERSION = "1.6.0"
+APP_VERSION = "1.6.5"
+YOUTUBE_LOGIN = False
 SEARCH_PAGE_SIZE = 30
 FZF_PREVIEW_WINDOW = "right,48%,border-rounded,wrap,<54(down,48%,border-rounded,wrap)"
 
@@ -2894,6 +2895,19 @@ def get_video_info(video_id: str) -> dict[str, Any]:
     }
 
 
+def _youtube_login_options(url: str) -> list[str]:
+    if not YOUTUBE_LOGIN:
+        return []
+    try:
+        target = urllib.parse.urlsplit(url)
+        host = target.hostname or ""
+    except ValueError:
+        return []
+    if target.scheme == "https" and (host in ("youtube.com", "youtu.be") or host.endswith(".youtube.com")):
+        return ["--ytdl-raw-options-append=cookies-from-browser=chrome+gnomekeyring:Default"]
+    return []
+
+
 def play_video(video_id: str, mode: str = "window") -> None:
     ensure_dirs()
     video = get_video_info(video_id)
@@ -2914,6 +2928,7 @@ def play_video(video_id: str, mode: str = "window") -> None:
         "mpv",
         f"--script-opts=ytdl_hook-ytdl_path={wrapper}",
         f"--ytdl-raw-options-append=extractor-args={EXTRACTOR_ARGS_CLI}",
+        *_youtube_login_options(url),
         "--stream-lavf-o=reconnect=1,reconnect_streamed=1,reconnect_on_http_error=4xx,reconnect_delay_max=5",
         f"--force-media-title={title}",
     ]
@@ -2921,12 +2936,7 @@ def play_video(video_id: str, mode: str = "window") -> None:
     if mode == "audio":
         audio_cmd = list(base_cmd) + ["--no-video", "--ytdl-format=bestaudio/best", url]
         cava_player = CavaVisualizerPlayer(video, audio_cmd)
-        start_ts = time.time()
-        rc = cava_player.run()
-        elapsed = time.time() - start_ts
-        if rc != 0 and elapsed < 4.5:
-            _show_ad_wait_countdown(4.0)
-            CavaVisualizerPlayer(video, audio_cmd).run()
+        cava_player.run()
         return
 
     no_av1_1080 = "bestvideo[height<=?1080][vcodec!^=av01]+bestaudio/best[vcodec!^=av01]/best"
@@ -2950,17 +2960,7 @@ def play_video(video_id: str, mode: str = "window") -> None:
     )
     print(f"  {c_mut}{tip}{rst}\n")
 
-    start_ts = time.time()
-    proc_env = _subproc_env()
-    proc = subprocess.run(base_cmd, env=proc_env)
-    elapsed = time.time() - start_ts
-
-    if proc.returncode != 0 and elapsed < 5.0:
-        print(
-            f"\n  {c_yel}⚠ {tr('YouTube temporarily held the stream because of an ad.', 'YouTube a temporairement retenu le flux à cause d’une publicité.', 'O YouTube reteve o stream temporariamente por causa de um anúncio.')}{rst}"
-        )
-        _show_ad_wait_countdown(4.0)
-        subprocess.run(base_cmd, env=proc_env)
+    subprocess.run(base_cmd, env=_subproc_env())
 
 
 def download_video(video_id: str) -> None:
@@ -3170,6 +3170,7 @@ def play_direct_target(
         base_cmd.extend([
             f"--script-opts=ytdl_hook-ytdl_path={wrapper}",
             f"--ytdl-raw-options-append=extractor-args={EXTRACTOR_ARGS_CLI}",
+            *_youtube_login_options(target),
             "--stream-lavf-o=reconnect=1,reconnect_streamed=1,reconnect_on_http_error=4xx,reconnect_delay_max=5",
         ])
 
@@ -6643,6 +6644,12 @@ def print_help() -> None:
             "Executa o omayt no idioma escolhido (inglês, francês, português)",
         ),
         row(
+            ("omayt --youtube-login",) * 3,
+            "Play YouTube in MPV using the default Chrome profile and GNOME Keyring",
+            "Lire YouTube dans MPV avec le profil Chrome par défaut et le trousseau GNOME",
+            "Reproduz o YouTube no MPV com o perfil padrão do Chrome e o chaveiro GNOME",
+        ),
+        row(
             ("omayt --no-menu / -t", "omayt --no-menu / -t", "omayt --no-menu / -t"),
             "Skips the start menu and opens the TUI directly (fzf)",
             "Ignore le menu de démarrage et ouvre directement la TUI (fzf)",
@@ -6770,10 +6777,15 @@ def print_help() -> None:
 
 
 def main(argv: list[str]) -> int:
+    global YOUTUBE_LOGIN
     ensure_dirs()
     args_in = list(argv)
     while args_in:
         first = args_in[0]
+        if first == "--youtube-login":
+            YOUTUBE_LOGIN = True
+            args_in = args_in[1:]
+            continue
         if first in ("-L", "--lang") and len(args_in) >= 2:
             set_runtime_ui_lang(args_in[1], source="cli")
             args_in = args_in[2:]

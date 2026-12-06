@@ -6,7 +6,7 @@
 
 [English](./README.md) • [Português (Brasil)](./README.pt-BR.md) • **Français**
 
-[![Version](https://img.shields.io/badge/version-v1.6.0-89b4fa?style=for-the-badge)](https://github.com/sabb4th/omayt/releases)
+[![Version](https://img.shields.io/badge/version-v1.6.5-89b4fa?style=for-the-badge)](https://github.com/sabb4th/omayt/releases)
 [![Platform](https://img.shields.io/badge/platform-Omarchy%20%7C%20Arch%20Linux-a6e3a1?style=for-the-badge)](https://omarchy.org)
 [![Python](https://img.shields.io/badge/python-Zero%20pip%20deps-94e2d5?style=for-the-badge)](./omayt)
 [![License](https://img.shields.io/badge/license-MIT-f9e2af?style=for-the-badge)](./LICENSE)
@@ -31,11 +31,11 @@ omayt "raimundo/"          # vidéos d'une chaîne
 omayt -b                   # ouvrir la Bibliothèque de téléchargements
 ```
 
-## 🆕 Nouveautés de la v1.6.0
+## 🆕 Nouveautés de la v1.6.5
 
-- **Recherche et titres dans la langue de l'app :** Les résultats et titres YouTube suivent désormais la langue active d'`omayt` (`fr` / `en` / `pt`), en conservant la langue d'origine pour les vidéos non traduites.
-- **Date de publication sous la vignette :** Le panneau d'aperçu affiche maintenant la date et l'âge de chaque vidéo (ex. `27/11/2026 (il y a 2 jours)`).
-- **Lecture simplifiée :** Suppression des modes vidéo dans le terminal (`Alt+I` / `Alt+B`) pour se concentrer sur **Fenêtre MPV (VA-API)** et **Mode musique Cava**.
+- La liste des vidéos et l’aperçu HD suivent la taille du terminal. Dans une fenêtre étroite, l’aperçu passe sous la liste. Les durées restent alignées après les titres.
+- Les messages de recherche et d’aperçu sont plus courts. Une erreur de lecture ne déclenche plus de compte à rebours publicitaire.
+- Si YouTube demande une connexion, lancez `omayt --youtube-login` pour lire les vidéos dans MPV avec votre session du profil Chrome Default et le trousseau GNOME. Cette option nécessite `python-secretstorage` sur Arch.
 
 ---
 
