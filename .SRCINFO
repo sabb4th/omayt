@@ -1,6 +1,6 @@
 pkgbase = omayt
 	pkgdesc = Omarchy YouTube TUI with Sixel/Kitty HD thumbnails, Cava FFT, and VA-API
-	pkgver = 1.6.6
+	pkgver = 1.6.7
 	pkgrel = 1
 	url = https://github.com/sabb4th/omayt
 	arch = any
@@ -15,7 +15,7 @@ pkgbase = omayt
 	optdepends = chafa: fallback terminal graphics renderer
 	optdepends = wl-clipboard: copy video URLs to Wayland clipboard
 	optdepends = libnotify: desktop notifications when copying links
-	source = https://github.com/sabb4th/omayt/releases/download/v1.6.6/omayt-v1.6.6-linux.tar.gz
-	sha256sums = b31c05c170328c65984cb2709ce2e76f19545b183942f4ba2ab8163203845015
+	source = https://github.com/sabb4th/omayt/releases/download/v1.6.7/omayt-v1.6.7-linux.tar.gz
+	sha256sums = edb37dcebe2a6e7254b5d6a9f82675feb35045259c6d5705c7203e38a61403e9
 
 pkgname = omayt

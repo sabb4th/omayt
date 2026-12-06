@@ -6,7 +6,7 @@
 
 **English** • [Português (Brasil)](./README.pt-BR.md) • [Français](./README.fr.md)
 
-[![Version](https://img.shields.io/badge/version-v1.6.6-89b4fa?style=for-the-badge)](https://github.com/sabb4th/omayt/releases)
+[![Version](https://img.shields.io/badge/version-v1.6.7-89b4fa?style=for-the-badge)](https://github.com/sabb4th/omayt/releases)
 [![Platform](https://img.shields.io/badge/platform-Omarchy%20%7C%20Arch%20Linux-a6e3a1?style=for-the-badge)](https://omarchy.org)
 [![Python](https://img.shields.io/badge/python-Zero%20pip%20deps-94e2d5?style=for-the-badge)](./omayt)
 [![License](https://img.shields.io/badge/license-MIT-f9e2af?style=for-the-badge)](./LICENSE)
@@ -31,7 +31,7 @@ omayt "raimundo/"          # list videos from a channel
 omayt -b                   # open the Downloads Library
 ```
 
-## 🆕 What's new in v1.6.6
+## 🆕 What's new in v1.6.7
 
 - The video list and HD preview resize with the terminal. Narrow windows show the preview below the results. Durations stay aligned after each title.
 - Search and preview panels use shorter messages. A playback error no longer triggers an automatic ad countdown.

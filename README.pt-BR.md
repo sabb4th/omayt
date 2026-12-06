@@ -6,7 +6,7 @@
 
 [English](./README.md) • **Português (Brasil)** • [Français](./README.fr.md)
 
-[![Version](https://img.shields.io/badge/version-v1.6.6-89b4fa?style=for-the-badge)](https://github.com/sabb4th/omayt/releases)
+[![Version](https://img.shields.io/badge/version-v1.6.7-89b4fa?style=for-the-badge)](https://github.com/sabb4th/omayt/releases)
 [![Platform](https://img.shields.io/badge/platform-Omarchy%20%7C%20Arch%20Linux-a6e3a1?style=for-the-badge)](https://omarchy.org)
 [![Python](https://img.shields.io/badge/python-Zero%20pip%20deps-94e2d5?style=for-the-badge)](./omayt)
 [![License](https://img.shields.io/badge/license-MIT-f9e2af?style=for-the-badge)](./LICENSE)
@@ -31,7 +31,7 @@ omayt "raimundo/"          # todos os vídeos de um canal
 omayt -b                   # abre a Biblioteca de downloads
 ```
 
-## 🆕 Novidades da v1.6.6
+## 🆕 Novidades da v1.6.7
 
 - A lista de vídeos e a prévia HD acompanham o tamanho do terminal. Em janelas estreitas, a prévia aparece abaixo da lista. As durações ficam alinhadas após os títulos.
 - A busca e a prévia exibem mensagens mais curtas. Uma falha de reprodução não inicia mais a contagem regressiva de anúncio.
