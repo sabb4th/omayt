@@ -43,7 +43,7 @@ if os.path.exists(YTDLP_BIN) and YTDLP_BIN not in sys.path:
     sys.path.insert(0, YTDLP_BIN)
 
 APP_NAME = "omayt"
-APP_VERSION = "1.6.8"
+APP_VERSION = "1.6.9"
 YOUTUBE_LOGIN = False
 SEARCH_PAGE_SIZE = 30
 FZF_PREVIEW_WINDOW = "right,48%,border-rounded,wrap,<54(down,48%,border-rounded,wrap)"
@@ -3013,12 +3013,12 @@ def _load_stream_cache_entry(cache_key: str) -> dict[str, Any] | None:
     now = time.time()
     with _STREAM_CACHE_LOCK:
         mem = _STREAM_URL_MEM_CACHE.get(cache_key)
-        if mem and float(mem.get("expires_at") or 0) > now + 120:
+        if mem and mem.get("v") == 2 and float(mem.get("expires_at") or 0) > now + 120:
             return dict(mem)
         disk = load_json_file(STREAM_CACHE_FILE, {})
         if isinstance(disk, dict):
             entry = disk.get(cache_key)
-            if isinstance(entry, dict) and float(entry.get("expires_at") or 0) > now + 120:
+            if isinstance(entry, dict) and entry.get("v") == 2 and float(entry.get("expires_at") or 0) > now + 120:
                 _STREAM_URL_MEM_CACHE[cache_key] = entry
                 return dict(entry)
     return None
@@ -3136,6 +3136,7 @@ def _extract_stream_info_inprocess(
     expires_at = min(expires_at, now + STREAM_CACHE_TTL)
 
     return {
+        "v": 2,
         "video_url": video_url,
         "audio_url": audio_url,
         "http_headers": http_headers,
@@ -3146,7 +3147,7 @@ def _extract_stream_info_inprocess(
 
 
 def resolve_stream_urls(url: str, mode: str = "window") -> dict[str, Any] | None:
-    """Resolves and caches direct stream URLs for fast mpv startup (fast mobile client -> default fallback)."""
+    """Resolves and caches direct stream URLs for fast mpv startup."""
     if os.environ.get("OMAYT_DISABLE_DIRECT_RESOLVE"):
         return None
     cache_key = f"{mode}:{url}"
@@ -3154,22 +3155,9 @@ def resolve_stream_urls(url: str, mode: str = "window") -> dict[str, Any] | None
     if cached:
         return cached
 
-    result: dict[str, Any] | None = None
-    if _is_youtube_url(url):
-        # 1) Fast path: mobile/VR clients + skip desktop webpage & configs (no cookie overhead)
-        fast_args = {
-            "youtube": {
-                "player_client": ["ios", "android_vr", "android"],
-                "player_skip": ["webpage", "configs"],
-            }
-        }
-        result = _extract_stream_info_inprocess(url, mode, fast_args, cookiefile=None)
-
-    if result is None:
-        # 2) Fallback: default,-tv_samsung with cached cookies if available
-        fallback_args = {"youtube": {"player_client": ["default", "-tv_samsung"]}}
-        cookiefile = _get_cached_youtube_cookies_file(url)
-        result = _extract_stream_info_inprocess(url, mode, fallback_args, cookiefile=cookiefile)
+    extractor_args = {"youtube": {"player_client": ["default", "-tv_samsung"]}}
+    cookiefile = _get_cached_youtube_cookies_file(url)
+    result = _extract_stream_info_inprocess(url, mode, extractor_args, cookiefile=cookiefile)
 
     if result is not None:
         _save_stream_cache_entry(cache_key, result)
