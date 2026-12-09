@@ -6,7 +6,7 @@
 
 [English](./README.md) • **Português (Brasil)** • [Français](./README.fr.md)
 
-[![Version](https://img.shields.io/badge/version-v1.6.7-89b4fa?style=for-the-badge)](https://github.com/sabb4th/omayt/releases)
+[![Version](https://img.shields.io/badge/version-v1.6.8-89b4fa?style=for-the-badge)](https://github.com/sabb4th/omayt/releases)
 [![Platform](https://img.shields.io/badge/platform-Omarchy%20%7C%20Arch%20Linux-a6e3a1?style=for-the-badge)](https://omarchy.org)
 [![Python](https://img.shields.io/badge/python-Zero%20pip%20deps-94e2d5?style=for-the-badge)](./omayt)
 [![License](https://img.shields.io/badge/license-MIT-f9e2af?style=for-the-badge)](./LICENSE)
@@ -31,11 +31,12 @@ omayt "raimundo/"          # todos os vídeos de um canal
 omayt -b                   # abre a Biblioteca de downloads
 ```
 
-## 🆕 Novidades da v1.6.7
+## 🆕 Novidades da v1.6.8
 
-- A lista de vídeos e a prévia HD acompanham o tamanho do terminal. Em janelas estreitas, a prévia aparece abaixo da lista. As durações ficam alinhadas após os títulos.
-- A busca e a prévia exibem mensagens mais curtas. Uma falha de reprodução não inicia mais a contagem regressiva de anúncio.
-- Se o YouTube solicitar login, use `omayt --youtube-login` para reproduzir no MPV com a sessão do perfil Default do Chrome e o chaveiro GNOME. Essa opção requer o pacote `python-secretstorage` no Arch.
+- **Carregamento muito mais rápido de vídeos e músicas:** O `omayt` agora resolve as URLs diretas do stream em processo via `yt_dlp` e abre o `mpv` com `--no-ytdl` (eliminando o overhead duplo de wrapper/subprocesso), com fallback automático para `ytdl_hook` quando necessário.
+- **Extração rápida + IPv4 + buffer de baixa latência:** Usa clients leves do YouTube (`ios`, `android_vr`, `android`) pulando o download da página/configs desktop, força IPv4 e ajusta o `mpv` (`--demuxer-readahead-secs=3`, `--demuxer-cache-wait=no`) para iniciar a reprodução mais cedo.
+- **Cache de URLs de stream e prefetch em background:** As URLs resolvidas ficam em cache (respeitando o `expire` do YouTube) e o próximo vídeo/música da lista já é pré-carregado em segundo plano enquanto o atual toca.
+- **Cache de cookies do Chrome:** Exporta os cookies do YouTube uma vez a cada 3h para `~/.cache/omayt/youtube_cookies.txt` (`chmod 600`), evitando descriptografar o GNOME Keyring em toda reprodução.
 
 ---
 

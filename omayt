@@ -43,7 +43,7 @@ if os.path.exists(YTDLP_BIN) and YTDLP_BIN not in sys.path:
     sys.path.insert(0, YTDLP_BIN)
 
 APP_NAME = "omayt"
-APP_VERSION = "1.6.7"
+APP_VERSION = "1.6.8"
 YOUTUBE_LOGIN = False
 SEARCH_PAGE_SIZE = 30
 FZF_PREVIEW_WINDOW = "right,48%,border-rounded,wrap,<54(down,48%,border-rounded,wrap)"
@@ -72,7 +72,15 @@ VIDEOS_DB_FILE = CACHE_DIR / "videos_db.json"
 LAST_LIST_FILE = CACHE_DIR / "last_list.json"
 STATE_FILE = CACHE_DIR / "state.json"
 CHANNEL_CACHE_FILE = CACHE_DIR / "channel_cache.json"
+STREAM_CACHE_FILE = CACHE_DIR / "stream_url_cache.json"
+COOKIES_CACHE_FILE = CACHE_DIR / "youtube_cookies.txt"
 YTDL_WRAPPER_PATH = CACHE_DIR / "omayt-ytdl"
+
+STREAM_CACHE_TTL = 4 * 3600
+COOKIES_CACHE_TTL = 3 * 3600
+_STREAM_URL_MEM_CACHE: dict[str, dict[str, Any]] = {}
+_STREAM_CACHE_LOCK = threading.Lock()
+_PREFETCH_IN_FLIGHT: set[str] = set()
 
 CONFIG_DIR = _resolve_writable_dir(
     Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / APP_NAME, "config"
@@ -718,7 +726,10 @@ def run_ytdl_hook_wrapper(args: list[str]) -> int:
     """
     cmd = [YTDLP_BIN]
     if "--version" not in args:
-        cmd.extend(["--extractor-args", EXTRACTOR_ARGS_CLI, "-S", "vcodec:h264,vp9"])
+        if "--extractor-args" not in args:
+            cmd.extend(["--extractor-args", EXTRACTOR_ARGS_CLI])
+        if "-S" not in args and "--format-sort" not in args:
+            cmd.extend(["-S", "vcodec:h264,vp9"])
     cmd.extend(args)
 
     proc = subprocess.run(
@@ -2912,17 +2923,348 @@ def _youtube_login_available() -> bool:
     return importlib.util.find_spec("secretstorage") is not None
 
 
+def _is_youtube_url(url: str) -> bool:
+    try:
+        target = urllib.parse.urlsplit(url)
+        host = (target.hostname or "").lower()
+    except ValueError:
+        return False
+    return target.scheme in ("http", "https") and (
+        host in ("youtube.com", "youtu.be") or host.endswith(".youtube.com")
+    )
+
+
+def _get_cached_youtube_cookies_file(url: str) -> Path | None:
+    """Exports YouTube cookies from Chrome once and caches them in a Netscape cookies.txt file."""
+    if not (YOUTUBE_LOGIN or _youtube_login_available()):
+        return None
+    if not _is_youtube_url(url):
+        return None
+    try:
+        if COOKIES_CACHE_FILE.is_file() and COOKIES_CACHE_FILE.stat().st_size > 0:
+            age = time.time() - COOKIES_CACHE_FILE.stat().st_mtime
+            if 0 <= age < COOKIES_CACHE_TTL:
+                return COOKIES_CACHE_FILE
+    except OSError:
+        pass
+
+    try:
+        from yt_dlp.cookies import extract_cookies_from_browser
+        jar = extract_cookies_from_browser("chrome", profile="Default", keyring="gnomekeyring")
+        lines = ["# Netscape HTTP Cookie File\n"]
+        count = 0
+        for c in jar:
+            dom = (c.domain or "").lower()
+            if not any(
+                dom == allowed or dom.endswith("." + allowed)
+                for allowed in ("youtube.com", "google.com", "googlevideo.com", "ytimg.com")
+            ):
+                continue
+            include_sub = "TRUE" if dom.startswith(".") else "FALSE"
+            secure = "TRUE" if c.secure else "FALSE"
+            expires = str(int(c.expires)) if c.expires else "0"
+            lines.append(f"{c.domain}\t{include_sub}\t{c.path}\t{secure}\t{expires}\t{c.name}\t{c.value}\n")
+            count += 1
+        if count > 0:
+            COOKIES_CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+            tmp_path = COOKIES_CACHE_FILE.with_suffix(".tmp")
+            tmp_path.write_text("".join(lines), encoding="utf-8")
+            os.chmod(tmp_path, 0o600)
+            tmp_path.replace(COOKIES_CACHE_FILE)
+            return COOKIES_CACHE_FILE
+    except Exception:
+        pass
+    return None
+
+
 def _youtube_login_options(url: str) -> list[str]:
     if not (YOUTUBE_LOGIN or _youtube_login_available()):
         return []
-    try:
-        target = urllib.parse.urlsplit(url)
-        host = target.hostname or ""
-    except ValueError:
+    if not _is_youtube_url(url):
         return []
-    if target.scheme == "https" and (host in ("youtube.com", "youtu.be") or host.endswith(".youtube.com")):
-        return ["--ytdl-raw-options-append=cookies-from-browser=chrome+gnomekeyring:Default"]
-    return []
+    cached_cookies = _get_cached_youtube_cookies_file(url)
+    if cached_cookies is not None:
+        return [f"--ytdl-raw-options-append=cookies={cached_cookies}"]
+    return ["--ytdl-raw-options-append=cookies-from-browser=chrome+gnomekeyring:Default"]
+
+
+def _mpv_stream_perf_args() -> list[str]:
+    """Low-latency network cache & reconnect flags for mpv streaming."""
+    return [
+        "--cache=yes",
+        "--demuxer-readahead-secs=3",
+        "--demuxer-cache-wait=no",
+        "--stream-lavf-o=reconnect=1,reconnect_streamed=1,reconnect_on_http_error=4xx,reconnect_delay_max=5",
+    ]
+
+
+def _extract_url_expire_ts(stream_url: str) -> float | None:
+    try:
+        qs = urllib.parse.parse_qs(urllib.parse.urlsplit(stream_url).query)
+        exp_vals = qs.get("expire")
+        if exp_vals and exp_vals[0].isdigit():
+            return float(int(exp_vals[0]))
+    except Exception:
+        pass
+    return None
+
+
+def _load_stream_cache_entry(cache_key: str) -> dict[str, Any] | None:
+    now = time.time()
+    with _STREAM_CACHE_LOCK:
+        mem = _STREAM_URL_MEM_CACHE.get(cache_key)
+        if mem and float(mem.get("expires_at") or 0) > now + 120:
+            return dict(mem)
+        disk = load_json_file(STREAM_CACHE_FILE, {})
+        if isinstance(disk, dict):
+            entry = disk.get(cache_key)
+            if isinstance(entry, dict) and float(entry.get("expires_at") or 0) > now + 120:
+                _STREAM_URL_MEM_CACHE[cache_key] = entry
+                return dict(entry)
+    return None
+
+
+def _save_stream_cache_entry(cache_key: str, entry: dict[str, Any]) -> None:
+    now = time.time()
+    with _STREAM_CACHE_LOCK:
+        _STREAM_URL_MEM_CACHE[cache_key] = entry
+        disk = load_json_file(STREAM_CACHE_FILE, {})
+        if not isinstance(disk, dict):
+            disk = {}
+        # Prune expired entries and cap size to 200
+        cleaned = {
+            k: v for k, v in disk.items()
+            if isinstance(v, dict) and float(v.get("expires_at") or 0) > now + 60
+        }
+        cleaned[cache_key] = entry
+        if len(cleaned) > 200:
+            oldest = sorted(cleaned.items(), key=lambda kv: float(kv[1].get("cached_at") or 0))
+            cleaned = dict(oldest[-200:])
+        save_json_file(STREAM_CACHE_FILE, cleaned)
+
+
+def _extract_stream_info_inprocess(
+    url: str,
+    mode: str,
+    extractor_args: dict[str, Any],
+    cookiefile: Path | None = None,
+) -> dict[str, Any] | None:
+    """Runs yt_dlp in-process to resolve direct media stream URL(s) without spawning subprocesses."""
+    try:
+        import yt_dlp
+    except Exception:
+        return None
+
+    fmt = (
+        "bestaudio/best"
+        if mode == "audio"
+        else "bestvideo[height<=?1080][vcodec!^=av01]+bestaudio/best[vcodec!^=av01]/best"
+    )
+    opts: dict[str, Any] = {
+        "format": fmt,
+        "format_sort": ["vcodec:h264,vp9"],
+        "quiet": True,
+        "no_warnings": True,
+        "noplaylist": True,
+        "skip_download": True,
+        "source_address": "0.0.0.0",
+        "extractor_args": extractor_args,
+    }
+    if cookiefile is not None and cookiefile.is_file():
+        opts["cookiefile"] = str(cookiefile)
+
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url, download=False)
+    except Exception:
+        return None
+
+    if not isinstance(info, dict):
+        return None
+
+    video_url = ""
+    audio_url = ""
+    http_headers: dict[str, str] = {}
+    avail_times: list[float] = []
+
+    if isinstance(info.get("available_at"), (int, float)):
+        avail_times.append(float(info["available_at"]))
+
+    req_fmts = info.get("requested_formats")
+    if isinstance(req_fmts, list) and req_fmts:
+        for f in req_fmts:
+            if not isinstance(f, dict):
+                continue
+            if isinstance(f.get("available_at"), (int, float)):
+                avail_times.append(float(f["available_at"]))
+            f_url = str(f.get("url") or "")
+            if not f_url:
+                continue
+            vcodec = str(f.get("vcodec") or "none")
+            acodec = str(f.get("acodec") or "none")
+            if vcodec != "none" and not video_url:
+                video_url = f_url
+                if isinstance(f.get("http_headers"), dict):
+                    http_headers.update({str(k): str(v) for k, v in f["http_headers"].items()})
+            elif acodec != "none" and not audio_url:
+                audio_url = f_url
+                if not http_headers and isinstance(f.get("http_headers"), dict):
+                    http_headers.update({str(k): str(v) for k, v in f["http_headers"].items()})
+    else:
+        direct = str(info.get("url") or "")
+        if direct:
+            if mode == "audio":
+                audio_url = direct
+            else:
+                video_url = direct
+            if isinstance(info.get("http_headers"), dict):
+                http_headers.update({str(k): str(v) for k, v in info["http_headers"].items()})
+
+    if mode == "audio":
+        if not audio_url:
+            audio_url = video_url
+        if not audio_url:
+            return None
+        video_url = ""
+    else:
+        if not video_url:
+            return None
+
+    now = time.time()
+    exp_candidates = [t for t in (_extract_url_expire_ts(video_url), _extract_url_expire_ts(audio_url)) if t]
+    expires_at = min(exp_candidates) - 180 if exp_candidates else (now + STREAM_CACHE_TTL)
+    expires_at = min(expires_at, now + STREAM_CACHE_TTL)
+
+    return {
+        "video_url": video_url,
+        "audio_url": audio_url,
+        "http_headers": http_headers,
+        "available_at": max(avail_times) if avail_times else 0.0,
+        "cached_at": now,
+        "expires_at": expires_at,
+    }
+
+
+def resolve_stream_urls(url: str, mode: str = "window") -> dict[str, Any] | None:
+    """Resolves and caches direct stream URLs for fast mpv startup (fast mobile client -> default fallback)."""
+    if os.environ.get("OMAYT_DISABLE_DIRECT_RESOLVE"):
+        return None
+    cache_key = f"{mode}:{url}"
+    cached = _load_stream_cache_entry(cache_key)
+    if cached:
+        return cached
+
+    result: dict[str, Any] | None = None
+    if _is_youtube_url(url):
+        # 1) Fast path: mobile/VR clients + skip desktop webpage & configs (no cookie overhead)
+        fast_args = {
+            "youtube": {
+                "player_client": ["ios", "android_vr", "android"],
+                "player_skip": ["webpage", "configs"],
+            }
+        }
+        result = _extract_stream_info_inprocess(url, mode, fast_args, cookiefile=None)
+
+    if result is None:
+        # 2) Fallback: default,-tv_samsung with cached cookies if available
+        fallback_args = {"youtube": {"player_client": ["default", "-tv_samsung"]}}
+        cookiefile = _get_cached_youtube_cookies_file(url)
+        result = _extract_stream_info_inprocess(url, mode, fallback_args, cookiefile=cookiefile)
+
+    if result is not None:
+        _save_stream_cache_entry(cache_key, result)
+    return result
+
+
+def prefetch_stream_async(url: str, mode: str = "window") -> None:
+    """Prefetches and caches a stream URL in a background daemon thread."""
+    if not url or os.environ.get("OMAYT_DISABLE_DIRECT_RESOLVE"):
+        return
+    cache_key = f"{mode}:{url}"
+    if _load_stream_cache_entry(cache_key) is not None:
+        return
+    with _STREAM_CACHE_LOCK:
+        if cache_key in _PREFETCH_IN_FLIGHT:
+            return
+        _PREFETCH_IN_FLIGHT.add(cache_key)
+
+    def _worker() -> None:
+        try:
+            resolve_stream_urls(url, mode=mode)
+        except Exception:
+            pass
+        finally:
+            with _STREAM_CACHE_LOCK:
+                _PREFETCH_IN_FLIGHT.discard(cache_key)
+
+    threading.Thread(target=_worker, daemon=True).start()
+
+
+def _build_mpv_remote_cmd(url: str, title: str, mode: str) -> tuple[list[str], bool]:
+    """Builds an mpv command for a remote URL, using direct resolved streams when possible."""
+    resolved = resolve_stream_urls(url, mode=mode)
+    if resolved:
+        avail_at = float(resolved.get("available_at") or 0.0)
+        now = time.time()
+        if avail_at > now:
+            _show_ad_wait_countdown(avail_at - now + 0.4)
+
+        cmd = [
+            "mpv",
+            "--no-ytdl",
+            *_mpv_stream_perf_args(),
+            f"--force-media-title={title}",
+        ]
+        headers = resolved.get("http_headers") or {}
+        ua = headers.get("User-Agent")
+        if ua:
+            cmd.append(f"--user-agent={ua}")
+
+        if mode == "audio":
+            cmd.extend(["--no-video", str(resolved["audio_url"])])
+        else:
+            cmd.extend(["--hwdec=vaapi,vaapi-copy", str(resolved["video_url"])])
+            if resolved.get("audio_url"):
+                cmd.append(f"--audio-file={resolved['audio_url']}")
+        return (cmd, True)
+
+    # Fallback: use mpv's ytdl_hook wrapper
+    wrapper = ensure_ytdl_wrapper()
+    cmd = [
+        "mpv",
+        f"--script-opts=ytdl_hook-ytdl_path={wrapper}",
+        f"--ytdl-raw-options-append=extractor-args={EXTRACTOR_ARGS_CLI}",
+        "--ytdl-raw-options-append=force-ipv4=",
+        *_youtube_login_options(url),
+        *_mpv_stream_perf_args(),
+        f"--force-media-title={title}",
+    ]
+    if mode == "audio":
+        cmd.extend(["--no-video", "--ytdl-format=bestaudio/best", url])
+    else:
+        no_av1_1080 = "bestvideo[height<=?1080][vcodec!^=av01]+bestaudio/best[vcodec!^=av01]/best"
+        cmd.extend(["--hwdec=vaapi,vaapi-copy", f"--ytdl-format={no_av1_1080}", url])
+    return (cmd, False)
+
+
+def _prefetch_next_from_last_list(current_video_id: str, mode: str) -> None:
+    """Prefetches the next video/track in LAST_LIST_FILE in the background while current plays."""
+    try:
+        items = load_json_file(LAST_LIST_FILE, [])
+        if not isinstance(items, list) or len(items) < 2:
+            return
+        for idx, item in enumerate(items):
+            if isinstance(item, dict) and item.get("id") == current_video_id:
+                if idx + 1 < len(items):
+                    nxt = items[idx + 1]
+                    if isinstance(nxt, dict):
+                        nxt_id = str(nxt.get("id") or "")
+                        nxt_url = str(nxt.get("url") or (f"https://www.youtube.com/watch?v={nxt_id}" if nxt_id else ""))
+                        if nxt_url:
+                            prefetch_stream_async(nxt_url, mode=mode)
+                break
+    except Exception:
+        pass
 
 
 def play_video(video_id: str, mode: str = "window") -> None:
@@ -2939,37 +3281,33 @@ def play_video(video_id: str, mode: str = "window") -> None:
     c_mut = THEME.ansi_fg("muted")
     rst = THEME.reset
 
-    wrapper = ensure_ytdl_wrapper()
-
-    base_cmd = [
-        "mpv",
-        f"--script-opts=ytdl_hook-ytdl_path={wrapper}",
-        f"--ytdl-raw-options-append=extractor-args={EXTRACTOR_ARGS_CLI}",
-        *_youtube_login_options(url),
-        "--stream-lavf-o=reconnect=1,reconnect_streamed=1,reconnect_on_http_error=4xx,reconnect_delay_max=5",
-        f"--force-media-title={title}",
-    ]
-
     if mode == "audio":
-        audio_cmd = list(base_cmd) + ["--no-video", "--ytdl-format=bestaudio/best", url]
+        audio_cmd, _direct = _build_mpv_remote_cmd(url, title, mode="audio")
+        _prefetch_next_from_last_list(video_id, mode="audio")
         cava_player = CavaVisualizerPlayer(video, audio_cmd)
         cava_player.run()
         return
 
-    no_av1_1080 = "bestvideo[height<=?1080][vcodec!^=av01]+bestaudio/best[vcodec!^=av01]/best"
-    base_cmd.extend(["--hwdec=vaapi,vaapi-copy", f"--ytdl-format={no_av1_1080}"])
     mode_label = tr(
         "MPV Window (Wayland • VA-API Hardware Acceleration)",
         "Fenêtre MPV (Wayland • accélération matérielle VA-API)",
         "Janela MPV (Wayland • aceleração de hardware VA-API)",
     )
 
-    base_cmd.append(url)
-
     os.system("clear")
     print(f"\n  {c_acc}󰗃 omayt{rst} • {c_grn}{mode_label}{rst}")
     print(f"  {c_yel}▶{rst} {title}")
-    print(f"  {c_mut}🛡️ {tr('GPU Decode: VA-API (Intel Iris Xe) | Anti-AdBlock: default,-tv_samsung', 'Décodage GPU : VA-API (Intel Iris Xe) | Anti-AdBlock : default,-tv_samsung', 'Decodificação GPU: VA-API (Intel Iris Xe) | Anti-AdBlock: default,-tv_samsung')}{rst}")
+    print(f"  {c_mut}⚡ {tr('Resolving stream (Fast Direct + Cache)...', 'Résolution du flux (Direct rapide + Cache)...', 'Resolvendo stream (Direto rápido + Cache)...')}{rst}")
+
+    base_cmd, is_direct = _build_mpv_remote_cmd(url, title, mode="window")
+    _prefetch_next_from_last_list(video_id, mode="window")
+
+    stream_tag = (
+        tr("Direct Stream (Low-Latency Cache)", "Flux direct (Cache faible latence)", "Stream direto (Cache baixa latência)")
+        if is_direct
+        else "ytdl_hook (default,-tv_samsung)"
+    )
+    print(f"  {c_mut}🛡️ {tr('GPU Decode: VA-API (Intel Iris Xe)', 'Décodage GPU : VA-API (Intel Iris Xe)', 'Decodificação GPU: VA-API (Intel Iris Xe)')} | {stream_tag}{rst}")
     tip = tr(
         "💡 Tip: Close the mpv window (or press 'q') to return to the omayt TUI.",
         "💡 Astuce : fermez la fenêtre mpv (ou appuyez sur 'q') pour revenir à la TUI omayt.",
@@ -3181,21 +3519,11 @@ def play_direct_target(
         local_meta = _probe_media_meta(Path(target))
     eff_title = (local_meta.get("title") if local_meta else "") or title
 
-    base_cmd = ["mpv", f"--force-media-title={eff_title}"]
-    if not is_local:
-        wrapper = ensure_ytdl_wrapper()
-        base_cmd.extend([
-            f"--script-opts=ytdl_hook-ytdl_path={wrapper}",
-            f"--ytdl-raw-options-append=extractor-args={EXTRACTOR_ARGS_CLI}",
-            *_youtube_login_options(target),
-            "--stream-lavf-o=reconnect=1,reconnect_streamed=1,reconnect_on_http_error=4xx,reconnect_delay_max=5",
-        ])
-
     if mode == "audio":
-        audio_cmd = list(base_cmd) + ["--no-video"]
-        if not is_local:
-            audio_cmd.append("--ytdl-format=bestaudio/best")
-        audio_cmd.append(target)
+        if is_local:
+            audio_cmd = ["mpv", f"--force-media-title={eff_title}", "--no-video", target]
+        else:
+            audio_cmd, _direct = _build_mpv_remote_cmd(target, eff_title, mode="audio")
         if is_local and local_meta:
             artist = str(local_meta.get("artist") or "").strip()
             album = str(local_meta.get("album") or "").strip()
@@ -3224,25 +3552,27 @@ def play_direct_target(
         cava_player.run()
         return cava_player.exit_reason
 
-    no_av1_1080 = "bestvideo[height<=?1080][vcodec!^=av01]+bestaudio/best[vcodec!^=av01]/best"
-    base_cmd.append("--hwdec=vaapi,vaapi-copy")
-    if not is_local:
-        base_cmd.append(f"--ytdl-format={no_av1_1080}")
     mode_label = tr(
         "MPV Window (Wayland • VA-API Hardware Acceleration)",
         "Fenêtre MPV (Wayland • accélération matérielle VA-API)",
         "Janela MPV (Wayland • aceleração de hardware VA-API)",
     )
 
-    base_cmd.append(target)
-
     os.system("clear")
     print(f"\n  {c_acc}󰗃 omayt{rst} • {c_grn}{mode_label}{rst}")
     print(f"  {c_yel}▶{rst} {eff_title}")
     if is_local:
+        base_cmd = ["mpv", f"--force-media-title={eff_title}", "--hwdec=vaapi,vaapi-copy", target]
         print(f"  {c_mut}󰇚 {tr('Local playback • GPU Decode: VA-API', 'Lecture locale • décodage GPU : VA-API', 'Reprodução local • decodificação GPU: VA-API')}{rst}\n")
     else:
-        print(f"  {c_mut}󰒃 {tr('GPU Decode: VA-API | Anti-AdBlock: default,-tv_samsung', 'Décodage GPU : VA-API | Anti-AdBlock : default,-tv_samsung', 'Decodificação GPU: VA-API | Anti-AdBlock: default,-tv_samsung')}{rst}\n")
+        print(f"  {c_mut}⚡ {tr('Resolving stream (Fast Direct + Cache)...', 'Résolution du flux (Direct rapide + Cache)...', 'Resolvendo stream (Direto rápido + Cache)...')}{rst}")
+        base_cmd, is_direct = _build_mpv_remote_cmd(target, eff_title, mode="window")
+        stream_tag = (
+            tr("Direct Stream (Low-Latency Cache)", "Flux direct (Cache faible latence)", "Stream direto (Cache baixa latência)")
+            if is_direct
+            else "ytdl_hook (default,-tv_samsung)"
+        )
+        print(f"  {c_mut}󰒃 {tr('GPU Decode: VA-API', 'Décodage GPU : VA-API', 'Decodificação GPU: VA-API')} | {stream_tag}{rst}\n")
 
     subprocess.run(base_cmd, env=_subproc_env())
     return "done"

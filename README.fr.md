@@ -6,7 +6,7 @@
 
 [English](./README.md) • [Português (Brasil)](./README.pt-BR.md) • **Français**
 
-[![Version](https://img.shields.io/badge/version-v1.6.7-89b4fa?style=for-the-badge)](https://github.com/sabb4th/omayt/releases)
+[![Version](https://img.shields.io/badge/version-v1.6.8-89b4fa?style=for-the-badge)](https://github.com/sabb4th/omayt/releases)
 [![Platform](https://img.shields.io/badge/platform-Omarchy%20%7C%20Arch%20Linux-a6e3a1?style=for-the-badge)](https://omarchy.org)
 [![Python](https://img.shields.io/badge/python-Zero%20pip%20deps-94e2d5?style=for-the-badge)](./omayt)
 [![License](https://img.shields.io/badge/license-MIT-f9e2af?style=for-the-badge)](./LICENSE)
@@ -31,11 +31,12 @@ omayt "raimundo/"          # vidéos d'une chaîne
 omayt -b                   # ouvrir la Bibliothèque de téléchargements
 ```
 
-## 🆕 Nouveautés de la v1.6.7
+## 🆕 Nouveautés de la v1.6.8
 
-- La liste des vidéos et l’aperçu HD suivent la taille du terminal. Dans une fenêtre étroite, l’aperçu passe sous la liste. Les durées restent alignées après les titres.
-- Les messages de recherche et d’aperçu sont plus courts. Une erreur de lecture ne déclenche plus de compte à rebours publicitaire.
-- Si YouTube demande une connexion, lancez `omayt --youtube-login` pour lire les vidéos dans MPV avec votre session du profil Chrome Default et le trousseau GNOME. Cette option nécessite `python-secretstorage` sur Arch.
+- **Chargement beaucoup plus rapide des vidéos et musiques :** `omayt` résout désormais les URLs de flux directement en mémoire via `yt_dlp` et lance `mpv` avec `--no-ytdl` (évitant le double démarrage wrapper/sous-processus), avec repli automatique sur `ytdl_hook` si nécessaire.
+- **Extraction rapide + IPv4 + mise en mémoire tampon à faible latence :** Utilise d'abord des clients YouTube légers (`ios`, `android_vr`, `android`) sans télécharger la page/configs desktop, force IPv4 et règle `mpv` (`--demuxer-readahead-secs=3`, `--demuxer-cache-wait=no`) pour un démarrage plus rapide.
+- **Cache d'URLs de flux et préchargement en arrière-plan :** Les flux résolus sont mis en cache (selon l'expiration YouTube) et l'élément suivant de la liste est préchargé pendant la lecture.
+- **Cache des cookies Chrome :** Exporte les cookies YouTube une fois toutes les 3 h vers `~/.cache/omayt/youtube_cookies.txt` (`chmod 600`) au lieu de déchiffrer le trousseau GNOME à chaque lecture.
 
 ---
 

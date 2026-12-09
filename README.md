@@ -6,7 +6,7 @@
 
 **English** • [Português (Brasil)](./README.pt-BR.md) • [Français](./README.fr.md)
 
-[![Version](https://img.shields.io/badge/version-v1.6.7-89b4fa?style=for-the-badge)](https://github.com/sabb4th/omayt/releases)
+[![Version](https://img.shields.io/badge/version-v1.6.8-89b4fa?style=for-the-badge)](https://github.com/sabb4th/omayt/releases)
 [![Platform](https://img.shields.io/badge/platform-Omarchy%20%7C%20Arch%20Linux-a6e3a1?style=for-the-badge)](https://omarchy.org)
 [![Python](https://img.shields.io/badge/python-Zero%20pip%20deps-94e2d5?style=for-the-badge)](./omayt)
 [![License](https://img.shields.io/badge/license-MIT-f9e2af?style=for-the-badge)](./LICENSE)
@@ -31,11 +31,12 @@ omayt "raimundo/"          # list videos from a channel
 omayt -b                   # open the Downloads Library
 ```
 
-## 🆕 What's new in v1.6.7
+## 🆕 What's new in v1.6.8
 
-- The video list and HD preview resize with the terminal. Narrow windows show the preview below the results. Durations stay aligned after each title.
-- Search and preview panels use shorter messages. A playback error no longer triggers an automatic ad countdown.
-- If YouTube requests sign-in, run `omayt --youtube-login` to play videos in MPV using your signed-in Chrome Default profile and GNOME Keyring. This option requires `python-secretstorage` on Arch.
+- **Faster video and music loading:** `omayt` now resolves stream URLs directly in-process with `yt_dlp` and launches `mpv` with `--no-ytdl` (bypassing the double wrapper/subprocess startup), with automatic fallback to `ytdl_hook` when needed.
+- **Fast extractor clients + IPv4 + low-latency buffering:** Tries lightweight YouTube clients (`ios`, `android_vr`, `android`) skipping desktop webpage/config fetches first, forces IPv4, and tunes `mpv` (`--demuxer-readahead-secs=3`, `--demuxer-cache-wait=no`) for quicker playback start.
+- **Stream URL cache & background prefetch:** Resolved stream URLs are cached in memory and on disk (respecting YouTube's `expire` timestamp), and the next item in the list is prefetched in the background while the current track/video plays.
+- **Cached Chrome cookies:** Exports YouTube cookies once every 3 hours to `~/.cache/omayt/youtube_cookies.txt` (`chmod 600`) instead of decrypting GNOME Keyring on every play.
 
 ---
 
