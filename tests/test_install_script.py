@@ -61,6 +61,21 @@ class InstallScriptTest(unittest.TestCase):
         self.assertTrue(binary.is_file())
         self.assertTrue(os.access(binary, os.X_OK))
 
+    def test_menu_entry_and_icon_use_xdg_data_home(self) -> None:
+        home = self.home / "home with spaces"
+        data_dir = home / "desktop data"
+        self.env.update(HOME=str(home), XDG_DATA_HOME=str(data_dir))
+
+        proc = self.run_install()
+        self.assertEqual(proc.returncode, 0, proc.stderr[-2000:])
+
+        desktop = (data_dir / "applications/omayt.desktop").read_text(encoding="utf-8")
+        self.assertIn(f'\nExec="{home}/.local/bin/omayt"\n', desktop)
+        self.assertIn("\nTerminal=true\n", desktop)
+        self.assertIn("\nIcon=omayt\n", desktop)
+        icon = data_dir / "icons/hicolor/256x256/apps/omayt.png"
+        self.assertEqual(icon.read_bytes(), (REPO_ROOT / "omayt.png").read_bytes())
+
     def test_existing_ytfzf_conf_is_left_byte_identical(self) -> None:
         self.ytfzf_conf.parent.mkdir(parents=True)
         self.ytfzf_conf.write_text(YTFZF_SENTINEL, encoding="utf-8")

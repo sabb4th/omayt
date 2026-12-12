@@ -6,7 +6,7 @@
 
 [English](./README.md) • **Português (Brasil)** • [Français](./README.fr.md)
 
-[![Version](https://img.shields.io/badge/version-v1.6.9-89b4fa?style=for-the-badge)](https://github.com/sabb4th/omayt/releases)
+[![Version](https://img.shields.io/badge/version-v1.7.0-89b4fa?style=for-the-badge)](https://github.com/sabb4th/omayt/releases)
 [![Platform](https://img.shields.io/badge/platform-Omarchy%20%7C%20Arch%20Linux-a6e3a1?style=for-the-badge)](https://omarchy.org)
 [![Python](https://img.shields.io/badge/python-Zero%20pip%20deps-94e2d5?style=for-the-badge)](./omayt)
 [![License](https://img.shields.io/badge/license-MIT-f9e2af?style=for-the-badge)](./LICENSE)
@@ -31,7 +31,12 @@ omayt "raimundo/"          # todos os vídeos de um canal
 omayt -b                   # abre a Biblioteca de downloads
 ```
 
-## 🆕 Novidades da v1.6.9
+## 🆕 Novidades da v1.7.0
+
+- O instalador e o pacote Arch adicionam **Omayt** ao menu de aplicativos e abrem o programa no terminal.
+- No Omarchy, os ícones **Papercraft** e **Arcade** usam as cores do tema ativo. O script atualiza os ícones durante a instalação. Pelo pacote Arch, o estilo selecionado entra na próxima atualização dos ícones do Omarchy. A instalação também inclui um ícone colorido padrão.
+
+### v1.6.9
 
 - **Correção de HTTP 403 no modo música:** Removido o atalho de clients `ios`/`android` que retornava URLs de áudio 403 em vídeos de música/VEVO; a resolução in-process agora usa `default,-tv_samsung` diretamente e versiona o cache (`v: 2`) para ignorar entradas antigas.
 - **Mantém todas as otimizações da v1.6.8:** Resolução direta via `yt_dlp` (`--no-ytdl` no `mpv`), cache de URLs de stream, prefetch em background do próximo item, cache de cookies do Chrome, IPv4 e buffer de baixa latência no `mpv`.

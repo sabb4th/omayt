@@ -3,6 +3,7 @@ set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BIN_DIR="$HOME/.local/bin"
+DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}"
 
 echo "󰗃 Installing omayt (Omarchy YouTube TUI)..."
 
@@ -12,6 +13,35 @@ chmod +x "$PROJECT_DIR/omayt"
 cp -f "$PROJECT_DIR/omayt" "$BIN_DIR/omayt"
 chmod +x "$BIN_DIR/omayt"
 echo "  ✓ Binary installed at: $BIN_DIR/omayt"
+
+# Omarchy's renderer manages the matching SVG in scalable/apps.
+install -Dm644 "$PROJECT_DIR/omayt.png" "$DATA_DIR/icons/hicolor/256x256/apps/omayt.png"
+if command -v omarchy-theme-set-icons >/dev/null 2>&1; then
+    for icon_set in papercraft arcade; do
+        icon_dir="$HOME/.config/omarchy/icons/$icon_set"
+        if [[ ! -e "$icon_dir/omayt.svg.tpl" && ! -L "$icon_dir/omayt.svg.tpl" &&
+              ! -e "$icon_dir/omayt.svg" ]]; then
+            install -Dm644 "$PROJECT_DIR/omayt-$icon_set.svg.tpl" "$icon_dir/omayt.svg.tpl"
+        fi
+    done
+    OMARCHY_PATH="${OMARCHY_PATH:-/usr/share/omarchy}" omarchy-theme-set-icons ||
+        echo "  ! Omarchy's icon refresh failed. The default icon is installed." >&2
+fi
+
+# Quote the absolute command using both the Exec and desktop string escape rules.
+desktop_exec="$BIN_DIR/omayt"
+desktop_exec=${desktop_exec//\\/\\\\}
+desktop_exec=${desktop_exec//\"/\\\"}
+desktop_exec=${desktop_exec//\$/\\\$}
+desktop_exec=${desktop_exec//\`/\\\`}
+desktop_exec=${desktop_exec//%/%%}
+desktop_exec=${desktop_exec//\\/\\\\}
+mkdir -p "$DATA_DIR/applications"
+{
+    sed '/^Exec=/d' "$PROJECT_DIR/omayt.desktop"
+    printf 'Exec="%s"\n' "$desktop_exec"
+} > "$DATA_DIR/applications/omayt.desktop"
+echo "  ✓ Omayt added to the application menu."
 
 # 2. Configure the global yt-dlp fix (avoids the HTTP 403 ad block on the tv_samsung client)
 mkdir -p "$HOME/.config/yt-dlp"

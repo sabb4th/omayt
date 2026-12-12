@@ -43,7 +43,7 @@ if os.path.exists(YTDLP_BIN) and YTDLP_BIN not in sys.path:
     sys.path.insert(0, YTDLP_BIN)
 
 APP_NAME = "omayt"
-APP_VERSION = "1.6.9"
+APP_VERSION = "1.7.0"
 YOUTUBE_LOGIN = False
 SEARCH_PAGE_SIZE = 30
 FZF_PREVIEW_WINDOW = "right,48%,border-rounded,wrap,<54(down,48%,border-rounded,wrap)"

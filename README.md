@@ -6,7 +6,7 @@
 
 **English** • [Português (Brasil)](./README.pt-BR.md) • [Français](./README.fr.md)
 
-[![Version](https://img.shields.io/badge/version-v1.6.9-89b4fa?style=for-the-badge)](https://github.com/sabb4th/omayt/releases)
+[![Version](https://img.shields.io/badge/version-v1.7.0-89b4fa?style=for-the-badge)](https://github.com/sabb4th/omayt/releases)
 [![Platform](https://img.shields.io/badge/platform-Omarchy%20%7C%20Arch%20Linux-a6e3a1?style=for-the-badge)](https://omarchy.org)
 [![Python](https://img.shields.io/badge/python-Zero%20pip%20deps-94e2d5?style=for-the-badge)](./omayt)
 [![License](https://img.shields.io/badge/license-MIT-f9e2af?style=for-the-badge)](./LICENSE)
@@ -31,7 +31,12 @@ omayt "raimundo/"          # list videos from a channel
 omayt -b                   # open the Downloads Library
 ```
 
-## 🆕 What's new in v1.6.9
+## 🆕 What's new in v1.7.0
+
+- The installer and Arch package add **Omayt** to the applications menu and open it in a terminal.
+- On Omarchy, the **Papercraft** and **Arcade** icons use the active theme's colors. The script refreshes them during installation. The Arch package applies the selected style at the next Omarchy icon refresh. A default color icon is included.
+
+### v1.6.9
 
 - **Fixed HTTP 403 in Music Mode:** Removed the `ios`/`android` mobile-client shortcut that returned 403 Forbidden audio URLs on VEVO/music videos; in-process resolution now uses `default,-tv_samsung` directly and bumps the stream cache version (`v: 2`) to automatically ignore stale entries.
 - **Keeps all v1.6.8 speedups:** In-process `yt_dlp` resolution (`--no-ytdl` in `mpv`), stream URL caching, background prefetch of the next item, cached Chrome cookies, IPv4, and low-latency `mpv` buffering.
