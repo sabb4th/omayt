@@ -1,8 +1,10 @@
 <div align="center">
 
-# 󰗃 omayt — Omarchy YouTube TUI
+<img src="./omayt.png" alt="Logo omayt" width="104" />
 
-**Client YouTube de terminal rapide, visuel et sans clé API — conçu pour [Omarchy Linux](https://omarchy.org).**
+# omayt
+
+**Un client YouTube visuel pour le terminal, conçu pour [Omarchy Linux](https://omarchy.org). Aucune clé API requise.**
 
 [English](./README.md) • [Português (Brasil)](./README.pt-BR.md) • **Français**
 
@@ -13,9 +15,9 @@
 
 <br />
 
-<img src="assets/preview.png" alt="omayt v1.6.0 — Menu principal sur Omarchy Linux (Catppuccin)" width="100%" />
+<a href="./assets/screenrecording-2026-12-12_14-36-27.mp4"><img src="./assets/demo.gif" alt="Aperçu animé du menu principal d’omayt avec le thème Ethereal" width="800" /></a>
 
-*Menu principal synchronisé automatiquement avec le thème Omarchy actif.*
+**[Voir la démonstration (MP4)](./assets/screenrecording-2026-12-12_14-36-27.mp4)**
 
 </div>
 
@@ -31,26 +33,18 @@ omayt "raimundo/"          # vidéos d'une chaîne
 omayt -b                   # ouvrir la Bibliothèque de téléchargements
 ```
 
-## 🆕 Nouveautés de la v1.7.0
-
-- Le script d’installation et le paquet Arch ajoutent **Omayt** au menu des applications et le lancent dans un terminal.
-- Sous Omarchy, les icônes **Papercraft** et **Arcade** reprennent les couleurs du thème actif. Le script actualise les icônes à l’installation. Avec le paquet Arch, le style sélectionné s’applique à la prochaine actualisation des icônes d’Omarchy. Une icône en couleur par défaut est incluse.
-
-### v1.6.9
-
-- **Correction du HTTP 403 en mode musique :** Suppression du raccourci `ios`/`android` qui renvoyait des URLs audio 403 sur les vidéos musicales/VEVO ; la résolution directe utilise désormais `default,-tv_samsung` et versionne le cache (`v: 2`) pour ignorer automatiquement les anciennes entrées.
-- **Conserve toutes les optimisations de la v1.6.8 :** Résolution directe via `yt_dlp` (`--no-ytdl` dans `mpv`), cache d'URLs de flux, préchargement en arrière-plan, cache des cookies Chrome, IPv4 et mise en mémoire tampon à faible latence.
-
 ---
 
-## 🎨 S'adapte à votre thème Omarchy
+## 🎨 Thèmes Omarchy
 
-`omayt` lit `~/.local/state/omarchy/current/theme/colors.toml` au démarrage — menu, `fzf`, aperçu et visualiseur Cava adoptent automatiquement votre thème.
+Le menu, `fzf`, le panneau d’aperçu et le visualiseur Cava reprennent le thème Omarchy actif. Au démarrage, `omayt` lit `~/.local/state/omarchy/current/theme/colors.toml`.
 
 | | |
 | :---: | :---: |
-| <img src="assets/screenshot-catppuccin-latte.png" alt="Catppuccin Latte" width="100%" /><br/>**Catppuccin Latte** | <img src="assets/screenshot-earth.png" alt="Earth" width="100%" /><br/>**Earth** |
-| <img src="assets/screenshot-jade-horse.png" alt="Jade Horse" width="100%" /><br/>**Jade Horse** | <img src="assets/screenshot-gruvbox.png" alt="Gruvbox" width="100%" /><br/>**Gruvbox** |
+| [![Menu principal d’omayt avec le thème Last Horizon](./assets/screenshot-2026-12-12_14-35-26-omayt.png)](./assets/screenshot-2026-12-12_14-35-26-omayt.png)<br>**Last Horizon** | [![Menu principal d’omayt avec le thème Tokyo Night](./assets/screenshot-2026-12-12_14-35-51-omayt.png)](./assets/screenshot-2026-12-12_14-35-51-omayt.png)<br>**Tokyo Night** |
+| [![Menu principal d’omayt avec le thème Gruvbox](./assets/screenshot-2026-12-12_14-36-10-omayt.png)](./assets/screenshot-2026-12-12_14-36-10-omayt.png)<br>**Gruvbox** | [![Menu principal d’omayt avec le thème Retro 82](./assets/screenshot-2026-12-12_14-37-01-omayt.png)](./assets/screenshot-2026-12-12_14-37-01-omayt.png)<br>**Retro 82** |
+
+*Les captures et la vidéo ont été réalisées avec la v1.6.9.*
 
 ---
 
@@ -107,6 +101,18 @@ omayt --fix-ytdlp                      # appliquer les réglages globaux yt-dlp/
 
 - **Téléchargements :** `~/Videos/omayt/` (personnalisable via `OMAYT_DOWNLOAD_DIR`)
 - **Cache et config :** `~/.cache/omayt/` et `~/.config/omayt/` (gérables dans `[7] Paramètres & diagnostics`)
+
+---
+
+## 🆕 Nouveautés de la v1.7.0
+
+- Le script d’installation et le paquet Arch ajoutent **Omayt** au menu des applications et le lancent dans un terminal.
+- Sous Omarchy, les icônes **Papercraft** et **Arcade** reprennent les couleurs du thème actif. Le script actualise les icônes à l’installation. Avec le paquet Arch, le style sélectionné s’applique à la prochaine actualisation des icônes d’Omarchy. Une icône en couleur par défaut est incluse.
+
+### v1.6.9
+
+- **Correction du HTTP 403 en mode musique :** Suppression du raccourci `ios`/`android` qui renvoyait des URLs audio 403 sur les vidéos musicales/VEVO ; la résolution directe utilise désormais `default,-tv_samsung` et versionne le cache (`v: 2`) pour ignorer automatiquement les anciennes entrées.
+- **Conserve toutes les optimisations de la v1.6.8 :** Résolution directe via `yt_dlp` (`--no-ytdl` dans `mpv`), cache d'URLs de flux, préchargement en arrière-plan, cache des cookies Chrome, IPv4 et mise en mémoire tampon à faible latence.
 
 ---
 

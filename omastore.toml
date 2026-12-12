@@ -4,11 +4,10 @@ summary = "Fast, visual terminal YouTube client with no API — built for Omarch
 categories = ["AudioVideo", "Video", "Audio", "Player"]
 icon = "assets/icon.svg"
 screenshots = [
-  "assets/preview.png",
-  "assets/screenshot-earth.png",
-  "assets/screenshot-catppuccin-latte.png",
-  "assets/screenshot-jade-horse.png",
-  "assets/screenshot-gruvbox.png",
+  "assets/screenshot-2026-12-12_14-35-26-omayt.png",
+  "assets/screenshot-2026-12-12_14-35-51-omayt.png",
+  "assets/screenshot-2026-12-12_14-36-10-omayt.png",
+  "assets/screenshot-2026-12-12_14-37-01-omayt.png",
 ]
 terminal = true
 

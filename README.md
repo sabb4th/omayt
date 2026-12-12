@@ -1,8 +1,10 @@
 <div align="center">
 
-# 󰗃 omayt — Omarchy YouTube TUI
+<img src="./omayt.png" alt="omayt logo" width="104" />
 
-**A fast, visual terminal YouTube client with no API key — built for [Omarchy Linux](https://omarchy.org).**
+# omayt
+
+**A visual YouTube client for the terminal, built for [Omarchy Linux](https://omarchy.org). No API key required.**
 
 **English** • [Português (Brasil)](./README.pt-BR.md) • [Français](./README.fr.md)
 
@@ -13,9 +15,9 @@
 
 <br />
 
-<img src="assets/preview.png" alt="omayt v1.6.0 — Main menu on Omarchy Linux (Catppuccin)" width="100%" />
+<a href="./assets/screenrecording-2026-12-12_14-36-27.mp4"><img src="./assets/demo.gif" alt="Animated preview of the omayt main menu in the Ethereal theme" width="800" /></a>
 
-*Main menu synced automatically to the active Omarchy theme.*
+**[Watch the demo (MP4)](./assets/screenrecording-2026-12-12_14-36-27.mp4)**
 
 </div>
 
@@ -31,26 +33,18 @@ omayt "raimundo/"          # list videos from a channel
 omayt -b                   # open the Downloads Library
 ```
 
-## 🆕 What's new in v1.7.0
-
-- The installer and Arch package add **Omayt** to the applications menu and open it in a terminal.
-- On Omarchy, the **Papercraft** and **Arcade** icons use the active theme's colors. The script refreshes them during installation. The Arch package applies the selected style at the next Omarchy icon refresh. A default color icon is included.
-
-### v1.6.9
-
-- **Fixed HTTP 403 in Music Mode:** Removed the `ios`/`android` mobile-client shortcut that returned 403 Forbidden audio URLs on VEVO/music videos; in-process resolution now uses `default,-tv_samsung` directly and bumps the stream cache version (`v: 2`) to automatically ignore stale entries.
-- **Keeps all v1.6.8 speedups:** In-process `yt_dlp` resolution (`--no-ytdl` in `mpv`), stream URL caching, background prefetch of the next item, cached Chrome cookies, IPv4, and low-latency `mpv` buffering.
-
 ---
 
-## 🎨 Adapts to your Omarchy theme
+## 🎨 Omarchy themes
 
-`omayt` reads `~/.local/state/omarchy/current/theme/colors.toml` at startup — menu, `fzf`, preview pane and Cava visualizer automatically match your theme.
+The menu, `fzf`, preview pane and Cava visualizer follow your active Omarchy theme. `omayt` reads `~/.local/state/omarchy/current/theme/colors.toml` at startup.
 
 | | |
 | :---: | :---: |
-| <img src="assets/screenshot-catppuccin-latte.png" alt="Catppuccin Latte" width="100%" /><br/>**Catppuccin Latte** | <img src="assets/screenshot-earth.png" alt="Earth" width="100%" /><br/>**Earth** |
-| <img src="assets/screenshot-jade-horse.png" alt="Jade Horse" width="100%" /><br/>**Jade Horse** | <img src="assets/screenshot-gruvbox.png" alt="Gruvbox" width="100%" /><br/>**Gruvbox** |
+| [![omayt main menu in the Last Horizon theme](./assets/screenshot-2026-12-12_14-35-26-omayt.png)](./assets/screenshot-2026-12-12_14-35-26-omayt.png)<br>**Last Horizon** | [![omayt main menu in the Tokyo Night theme](./assets/screenshot-2026-12-12_14-35-51-omayt.png)](./assets/screenshot-2026-12-12_14-35-51-omayt.png)<br>**Tokyo Night** |
+| [![omayt main menu in the Gruvbox theme](./assets/screenshot-2026-12-12_14-36-10-omayt.png)](./assets/screenshot-2026-12-12_14-36-10-omayt.png)<br>**Gruvbox** | [![omayt main menu in the Retro 82 theme](./assets/screenshot-2026-12-12_14-37-01-omayt.png)](./assets/screenshot-2026-12-12_14-37-01-omayt.png)<br>**Retro 82** |
+
+*The screenshots and demo were captured on v1.6.9.*
 
 ---
 
@@ -107,6 +101,18 @@ omayt --fix-ytdlp                      # apply global yt-dlp & mpv VA-API config
 
 - **Downloads:** `~/Videos/omayt/` (override with `OMAYT_DOWNLOAD_DIR`)
 - **Cache & config:** `~/.cache/omayt/` and `~/.config/omayt/` (manageable in `[7] Settings & Diagnostics`)
+
+---
+
+## 🆕 What's new in v1.7.0
+
+- The installer and Arch package add **Omayt** to the applications menu and open it in a terminal.
+- On Omarchy, the **Papercraft** and **Arcade** icons use the active theme's colors. The script refreshes them during installation. The Arch package applies the selected style at the next Omarchy icon refresh. A default color icon is included.
+
+### v1.6.9
+
+- **Fixed HTTP 403 in Music Mode:** Removed the `ios`/`android` mobile-client shortcut that returned 403 Forbidden audio URLs on VEVO/music videos; in-process resolution now uses `default,-tv_samsung` directly and bumps the stream cache version (`v: 2`) to automatically ignore stale entries.
+- **Keeps all v1.6.8 speedups:** In-process `yt_dlp` resolution (`--no-ytdl` in `mpv`), stream URL caching, background prefetch of the next item, cached Chrome cookies, IPv4, and low-latency `mpv` buffering.
 
 ---
 
