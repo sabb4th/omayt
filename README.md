@@ -85,7 +85,7 @@ omarchy pkg add rust fzf yt-dlp mpv ffmpeg curl
 | **Library TUI** | `Enter` / `Alt+A` / `Alt+W` | Smart play / Cava / MPV window |
 | | `Alt+T` / `Alt+S` / `Alt+P` | Switch tab (All/Videos/Music) / sort / play all |
 | | `Alt+R` / `Alt+E` / `Alt+D` | Repair cover & metadata / edit tags / delete |
-| **Cava Player** | `Space` / `←` `→` / `↑` `↓` | Play-pause / seek ±5s / volume (`m` mute, `v` style, `n`/`b` playlist) |
+| **Cava Player** | `Space` / `←` `→` / `↑` `↓` | Play-pause / seek ±5s / volume (`m` mute, `r` repeat, `v` style, `n`/`b` playlist) |
 
 ---
 

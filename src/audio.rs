@@ -90,6 +90,7 @@ struct State {
     volume: u64,
     paused: bool,
     muted: bool,
+    repeat: bool,
     disconnected: bool,
     pending: Vec<u8>,
 }
@@ -98,9 +99,16 @@ impl State {
     fn connect(&mut self, path: &Path) -> io::Result<UnixStream> {
         let mut ipc = UnixStream::connect(path)?;
         self.pending.clear();
-        for (id, prop) in ["time-pos", "duration", "volume", "mute", "pause"]
-            .iter()
-            .enumerate()
+        for (id, prop) in [
+            "time-pos",
+            "duration",
+            "volume",
+            "mute",
+            "pause",
+            "loop-file",
+        ]
+        .iter()
+        .enumerate()
         {
             writeln!(
                 ipc,
@@ -137,6 +145,13 @@ impl State {
                         ("volume", Value::Number(_)) => self.volume = data.num(),
                         ("mute", Value::Bool(b)) => self.muted = *b,
                         ("pause", Value::Bool(b)) => self.paused = *b,
+                        ("loop-file", Value::Bool(b)) => self.repeat = *b,
+                        ("loop-file", data) => {
+                            let value = data.text();
+                            self.repeat = value == "inf"
+                                || value == "yes"
+                                || value.parse::<u64>().is_ok_and(|n| n > 0);
+                        }
                         _ => {}
                     }
                 }
@@ -158,6 +173,7 @@ fn control(key: &str) -> Option<&'static str> {
     match key {
         " " | "p" | "P" => Some(r#"["cycle","pause"]"#),
         "m" | "M" => Some(r#"["cycle","mute"]"#),
+        "r" | "R" => Some(r#"["cycle-values","loop-file","inf","no"]"#),
         "\x1b[C" | "l" | "L" => Some(r#"["seek",5,"relative"]"#),
         "\x1b[D" | "h" | "H" => Some(r#"["seek",-5,"relative"]"#),
         "\x1b[A" | "k" | "K" | "+" | "=" => Some(r#"["add","volume",5]"#),
@@ -302,6 +318,12 @@ mod tests {
         );
         assert_eq!((state.time, state.duration), (9.9, 154.72));
         assert!(state.paused && state.muted);
+        state.update(&mut &br#"{"name":"loop-file","data":"inf"}
+"#[..]);
+        assert!(state.repeat);
+        state.update(&mut &br#"{"name":"loop-file","data":"no"}
+"#[..]);
+        assert!(!state.repeat);
     }
 
     #[test]
@@ -309,6 +331,7 @@ mod tests {
         for (keys, command) in [
             (&[" ", "p", "P"][..], r#"["cycle","pause"]"#),
             (&["m", "M"], r#"["cycle","mute"]"#),
+            (&["r", "R"], r#"["cycle-values","loop-file","inf","no"]"#),
             (&["\x1b[C", "l", "L"], r#"["seek",5,"relative"]"#),
             (&["\x1b[D", "h", "H"], r#"["seek",-5,"relative"]"#),
             (&["\x1b[A", "k", "K", "+", "="], r#"["add","volume",5]"#),

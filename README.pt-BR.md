@@ -85,7 +85,7 @@ omarchy pkg add rust fzf yt-dlp mpv ffmpeg curl
 | **Biblioteca TUI** | `Enter` / `Alt+A` / `Alt+W` | Reproduzir / Cava / janela MPV |
 | | `Alt+T` / `Alt+S` / `Alt+P` | Trocar aba (Todos/Vídeos/Músicas) / ordenar / tocar tudo |
 | | `Alt+R` / `Alt+E` / `Alt+D` | Reparar capa e tags / editar metadados / excluir |
-| **Player Cava** | `Espaço` / `←` `→` / `↑` `↓` | Play-pause / avançar ±5s / volume (`m` mudo, `v` estilo, `n`/`b` playlist) |
+| **Player Cava** | `Espaço` / `←` `→` / `↑` `↓` | Play-pause / avançar ±5s / volume (`m` mudo, `r` repetir, `v` estilo, `n`/`b` playlist) |
 
 ---
 

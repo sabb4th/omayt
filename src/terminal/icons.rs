@@ -29,6 +29,7 @@ pub struct Icons {
     pub date: &'static str,
     pub file: &'static str,
     pub views: &'static str,
+    pub repeat: &'static str,
 }
 
 pub static NERD: Icons = Icons {
@@ -61,6 +62,7 @@ pub static NERD: Icons = Icons {
     date: "󰃭",
     file: "󰈔",
     views: "󰈈",
+    repeat: "",
 };
 
 pub static EMOJI: Icons = Icons {
@@ -93,6 +95,7 @@ pub static EMOJI: Icons = Icons {
     date: "📅",
     file: "📄",
     views: "👀",
+    repeat: "🔄",
 };
 
 impl Icons {

@@ -356,6 +356,17 @@ fn info(app: &App, track: &Track, state: &State, style: Style, width: usize) -> 
     if visible_len(&badges) > width {
         badges = format!("{color}{icon}{RESET} {volume}");
     }
+    if state.repeat {
+        let repeat = format!(
+            "{}{} {}{RESET}",
+            theme.bold_fg("green"),
+            theme.icons.repeat,
+            app.tr("Repeat", "Boucle", "Repetir")
+        );
+        if visible_len(&badges) + visible_len(&sep) + visible_len(&repeat) <= width {
+            write!(badges, "{sep}{repeat}").unwrap();
+        }
+    }
     if visible_len(&badges) > width {
         return format!("{color}{icon}{RESET}");
     }
@@ -419,6 +430,7 @@ fn footer(app: &App, playlist: bool, cols: usize, rows: usize) -> Vec<String> {
         ("yellow", "[←/→]", "±5s"),
         ("yellow", "[↑/↓]", "Volume"),
         ("yellow", "[m]", app.tr("Mute", "Muet", "Mudo")),
+        ("green", "[r]", app.tr("Loop", "Boucle", "Repetir")),
         ("magenta", "[v]", app.tr("Style", "Style", "Estilo")),
     ];
     if playlist {
@@ -493,15 +505,16 @@ mod tests {
             layout.graph(&mut output, &app.theme, style, &bars);
             output.lines().map(clean).collect::<Vec<_>>()
         };
+        let height = layout.colors.len();
         let classic = rows(Style::Classic);
         assert!(classic[0].starts_with("   ▔▔"));
-        assert!(classic[7].starts_with("   ██"));
+        assert!(classic[height - 1].starts_with("   ██"));
         let stereo = rows(Style::Stereo);
         assert!(stereo[0].starts_with("   ██"));
-        assert_eq!(stereo[4].matches("━━").count(), 28);
-        assert!(stereo[5].starts_with("   ▀▀"));
+        assert_eq!(stereo[height / 2].matches("━━").count(), 28);
+        assert!(stereo[height / 2 + 1].starts_with("   ▀▀"));
         let center = rows(Style::Center);
-        assert_eq!(center[7].find('█'), Some(3 + 14 * 3));
+        assert_eq!(center[height - 1].find('█'), Some(3 + 14 * 3));
     }
 
     #[test]
